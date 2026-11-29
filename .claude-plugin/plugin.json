@@ -9,6 +9,10 @@
   "homepage": "https://github.com/brunobola-portfolio/claude-session-namer",
   "repository": "https://github.com/brunobola-portfolio/claude-session-namer",
   "license": "MIT",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/brunobola-portfolio/claude-session-namer#readme",
+  "supportUrl": "https://github.com/brunobola-portfolio/claude-session-namer/issues",
+  "privacyPolicyUrl": "https://github.com/brunobola-portfolio/claude-session-namer#privacy-and-safety",
   "keywords": [
     "session",
     "title",
@@ -33,9 +37,15 @@
       "type": "number",
       "title": "Maximum topic words",
       "description": "Upper bound for the number of words in the generated topic (3 to 12).",
-      "default": 7,
+      "default": 6,
       "min": 3,
       "max": 12
+    },
+    "title_instructions": {
+      "type": "string",
+      "title": "Title style (optional)",
+      "description": "Your own style rule for generated topics, in plain words, up to 300 characters. Example: \"English only, lowercase\".",
+      "default": ""
     },
     "timeout_ms": {
       "type": "number",

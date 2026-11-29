@@ -70,19 +70,19 @@ function hero(t) {
   <text x="64" y="118" font-family="${SANS}" font-size="64" font-weight="800" letter-spacing="-1.5" fill="${t.ink}">session-namer</text>
   <text x="66" y="166" font-family="${SANS}" font-size="24" fill="${t.muted}">Project-first titles for every AI coding session, written from your first</text>
   <text x="66" y="200" font-family="${SANS}" font-size="24" fill="${t.muted}">prompt in your language, and kept stable everywhere you open it.</text>
-  ${tape(t, { x: 64, y: 250, text: 'webapp - Fix Safari login redirect loop', size: 24, rotate: -1.2 })}
+  ${tape(t, { x: 64, y: 250, text: 'webapp - Safari login redirect loop', size: 24, rotate: -1.2 })}
   ${tape(t, { x: 520, y: 304, text: 'arcva-2.0 - Migração de faturas para V10', size: 24, rotate: 0.9 })}
-  ${tape(t, { x: 210, y: 362, text: 'crm - Paginación en listado de clientes', size: 24, rotate: -0.5 })}`;
+  ${tape(t, { x: 210, y: 362, text: 'crm - Paginación del listado de clientes', size: 24, rotate: -0.5 })}`;
   return svg(W, H, t, body, 'session-namer: automatic, readable titles for AI coding sessions');
 }
 
 // ---------------------------------------------------------------- before / after
 const ROWS = [
-  ['Fix failing tests', 'api', 'Fix failing invoice export tests', '3m'],
-  ['Fix failing tests', 'webapp', 'Fix flaky checkout e2e tests', '18m'],
+  ['Fix failing tests', 'api', 'Invoice export test failures', '3m'],
+  ['Fix failing tests', 'webapp', 'Flaky checkout e2e tests', '18m'],
   ['Migra as faturas para a V10 e valida…', 'arcva-2.0', 'Migração de faturas para V10', '1h'],
-  ['graceful-tumbling-unicorn', 'crm', 'Paginación en listado de clientes', '2h'],
-  ['Implement the changes we discussed', 'infra', 'Rotate staging TLS certificates', 'yesterday'],
+  ['graceful-tumbling-unicorn', 'crm', 'Paginación del listado de clientes', '2h'],
+  ['Implement the changes we discussed', 'infra', 'Staging TLS certificate rotation', 'yesterday'],
 ];
 
 function beforeAfter(t) {
@@ -119,7 +119,7 @@ function flow(t) {
   const W = 1280; const H = 512;
   const steps = [
     { n: '1', head: 'Session starts', lines: ['Title becomes the git repo name.', 'Worktree-aware. No network, <100 ms.'], tag: 'arcva-2.0' },
-    { n: '2', head: 'First real prompt', lines: ['A fast model writes a 3 to 7 word', 'topic in your language, through', 'your own Claude login.'], tag: 'arcva-2.0 - Migração de faturas' },
+    { n: '2', head: 'First real prompt', lines: ['A fast model names the goal in', '2 to 6 words, in your language.', 'About 1 s with fast mode.'], tag: 'arcva-2.0 - Migração de faturas' },
     { n: '3', head: 'Next two prompts', lines: ['The title is re-asserted so the', 'VS Code sidebar cannot drift.', 'No model call.'], tag: 'arcva-2.0 - Migração de faturas' },
   ];
   const x0 = 52; const gap = 34; const colW = Math.floor((1280 - 2 * x0 - 2 * gap) / 3);
@@ -198,7 +198,7 @@ function social(t) {
   const body = `
   <text x="64" y="140" font-family="${SANS}" font-size="84" font-weight="800" letter-spacing="-2" fill="${t.ink}">session-namer</text>
   <text x="68" y="200" font-family="${SANS}" font-size="30" fill="${t.muted}">Project-first titles for every AI coding session.</text>
-  ${tape(t, { x: 64, y: 262, text: 'webapp - Fix Safari login redirect loop', size: 30, rotate: -1.2 })}
+  ${tape(t, { x: 64, y: 262, text: 'webapp - Safari login redirect loop', size: 30, rotate: -1.2 })}
   ${tape(t, { x: 330, y: 348, text: 'arcva-2.0 - Migração de faturas para V10', size: 30, rotate: 0.8 })}${c.svg}
   <text x="${W - 64}" y="${H - 36}" text-anchor="end" font-family="${SANS}" font-size="18" fill="${t.dim}">Open source, MIT. BolaLabs</text>`;
   return svg(W, H, t, body, 'session-namer social card');

@@ -8,7 +8,7 @@ const root = path.join(__dirname, '..');
 const readJson = (p) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
 
 const USER_CONFIG_KEYS = [
-  'model', 'separator', 'max_words', 'timeout_ms', 'project_source', 'name_headless', 'enabled',
+  'model', 'separator', 'max_words', 'title_instructions', 'timeout_ms', 'project_source', 'name_headless', 'enabled',
 ];
 
 test('plugin.json is valid and declares the documented userConfig keys', () => {
@@ -24,6 +24,11 @@ test('plugin.json is valid and declares the documented userConfig keys', () => {
     assert.ok(opt.type && opt.title && opt.description, `userConfig.${key} needs type/title/description`);
     assert.ok('default' in opt, `userConfig.${key} needs a default`);
   }
+});
+
+test('the plugin root has no CLAUDE.md, which `claude plugin validate --strict` rejects', () => {
+  assert.equal(fs.existsSync(path.join(root, 'CLAUDE.md')), false);
+  assert.match(fs.readFileSync(path.join(root, '.claude', 'CLAUDE.md'), 'utf8'), /^@\.\.\/AGENTS\.md\s*$/);
 });
 
 test('marketplace.json points at this plugin with the same version', () => {

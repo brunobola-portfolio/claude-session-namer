@@ -15,10 +15,11 @@ Follow exactly one of these branches, based on the arguments:
    never be renamed automatically again. Reply with one short line confirming the
    new title. Do not run any tool.
 
-2. **`--regenerate`** (or no arguments at all): the hook has reset the title to
-   the project name and re-armed automatic naming. Reply with one short line
-   telling the user that the next message they send will generate the topic
-   automatically, in the language of that message. Do not run any tool.
+2. **`--regenerate`** (or no arguments at all): the hook has written a fresh
+   topic from the user's recent messages, or, when that was not possible, reset
+   the title to the project name and re-armed automatic naming. Reply with one
+   short line: the session has a new title (it is already visible), or, if you
+   cannot tell, that their next message will name it. Do not run any tool.
 
 3. **`--remote`**: explain, in at most six short lines, how to continue this
    session from a phone or browser:

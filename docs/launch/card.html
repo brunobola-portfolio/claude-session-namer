@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>session-namer 1.5 launch card</title>
+<style>
+  :root {
+    --bg: #151A23; --panel: #1B212C; --line: #2A3240; --ink: #E7EAF0; --muted: #98A1B3; --dim: #6F788B;
+    --tape: #3E5FF0; --tape-edge: #2E4BCF; --chip: #F2C230; --chip-ink: #3A2E00; --accent: #7D93FF; --ok: #4ADE80;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 675px; background: var(--bg); color: var(--ink); font-family: var(--sans); overflow: hidden; }
+  .card { position: relative; width: 1200px; height: 675px; padding: 52px 60px; }
+  .glow { position: absolute; inset: auto -120px -220px auto; width: 640px; height: 520px; background: radial-gradient(closest-side, rgba(62,95,240,.28), transparent); pointer-events: none; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .tape { display: inline-block; font: 700 22px/1 var(--mono); color: #fff; background: var(--tape); padding: 9px 16px 9px 14px; border-radius: 3px;
+          box-shadow: 0 3px 0 var(--tape-edge); clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%); padding-right: 26px; transform: rotate(-1.2deg); }
+  .ver { font: 600 16px/1 var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; }
+  h1 { margin-top: 30px; font-size: 54px; line-height: 1.05; letter-spacing: -1.2px; font-weight: 800; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .cols { display: grid; grid-template-columns: 1fr 64px 1.25fr; align-items: stretch; margin-top: 34px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; }
+  .panel.after { border-color: var(--accent); border-width: 1.5px; }
+  .label { font: 700 13px/1 var(--sans); text-transform: uppercase; letter-spacing: 1.4px; color: var(--dim); margin-bottom: 10px; }
+  .after .label { color: var(--accent); }
+  .row { height: 40px; display: flex; align-items: center; border-bottom: 1px solid var(--line); font: 17px/1 var(--mono); white-space: nowrap; overflow: hidden; }
+  .row:last-child { border-bottom: 0; }
+  .before .row { color: var(--muted); }
+  .chip { background: var(--chip); color: var(--chip-ink); font-weight: 700; border-radius: 5px; padding: 5px 8px; margin-right: 10px; }
+  .sep { color: var(--dim); margin-right: 8px; }
+  .arrow { display: flex; align-items: center; justify-content: center; color: var(--accent); font-size: 30px; }
+  .toast { position: absolute; right: 60px; top: 52px; display: flex; align-items: center; gap: 10px; background: #232B38; border: 1px solid #344054;
+           border-radius: 10px; padding: 12px 16px; font: 16px/1 var(--mono); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .toast .tick { width: 22px; height: 22px; border-radius: 50%; background: rgba(74,222,128,.15); color: var(--ok); display: grid; place-items: center; font: 700 14px/1 var(--sans); }
+  .toast b { color: var(--ink); font-weight: 600; }
+  .toast span { color: var(--muted); }
+  .foot { position: absolute; left: 60px; right: 60px; bottom: 40px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .stat { display: flex; align-items: baseline; gap: 14px; }
+  .stat .big { font: 800 40px/1 var(--sans); letter-spacing: -0.5px; }
+  .stat .big s { color: var(--dim); text-decoration-thickness: 3px; font-weight: 700; }
+  .stat .small { color: var(--muted); font-size: 16px; line-height: 1.35; }
+  .meta { text-align: right; color: var(--muted); font: 16px/1.5 var(--mono); }
+  .meta b { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="glow"></div>
+  <div class="brand"><span class="tape">session-namer</span><span class="ver">1.5</span></div>
+  <div class="toast"><span class="tick">✓</span><b>Named</b><span>·</span><b>webapp - Safari login redirect loop</b></div>
+  <h1>Every AI coding session,<br><em>named in about a second.</em></h1>
+  <div class="cols">
+    <div class="panel before">
+      <div class="label">Before</div>
+      <div class="row">Fix failing tests</div>
+      <div class="row">Migra as faturas para a V10 e…</div>
+      <div class="row">graceful-tumbling-unicorn</div>
+      <div class="row">Implement the changes we disc…</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="panel after">
+      <div class="label">After</div>
+      <div class="row"><span class="chip">api</span><span class="sep">-</span>Invoice export test failures</div>
+      <div class="row"><span class="chip">arcva-2.0</span><span class="sep">-</span>Migração de faturas para V10</div>
+      <div class="row"><span class="chip">crm</span><span class="sep">-</span>Paginación del listado de clientes</div>
+      <div class="row"><span class="chip">infra</span><span class="sep">-</span>Staging TLS certificate rotation</div>
+    </div>
+  </div>
+  <div class="foot">
+    <div class="stat"><div class="big"><s>2.5 s</s> → 0.9 s</div><div class="small">first-prompt wait with fast mode<br>measured on Claude Code 2.1.332</div></div>
+    <div class="meta"><b>npx session-namer install --detect</b><br>MIT · zero dependencies · 14 agents</div>
+  </div>
+</div>
+</body>
+</html>

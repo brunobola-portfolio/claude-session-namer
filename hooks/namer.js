@@ -7,10 +7,14 @@
  * otherwise. Always exits 0.
  */
 const childProcess = require('node:child_process');
+const os = require('node:os');
+const path = require('node:path');
 const { loadConfig } = require('../lib/config');
 const state = require('../lib/state');
+const hints = require('../lib/hint');
+const transcript = require('../lib/transcript');
 const title = require('../lib/title');
-const { generateTopic } = require('../lib/generate');
+const { generateTopic, buildSystemPrompt } = require('../lib/generate');
 
 const STATE_VERSION = 1;
 const MAX_ATTEMPTS = 3;
@@ -79,6 +83,27 @@ function defaultGit(cwd) {
   };
 }
 
+/**
+ * True when cwd is the user's home folder. Its name ("bruno") is not a
+ * project, so sessions opened there are titled with the topic alone.
+ * HOME, USERPROFILE and the OS answer are all accepted (Git Bash sets HOME
+ * to a POSIX-style path on Windows); case-insensitive on Windows.
+ */
+function isHomeDir(cwd, env, platform = process.platform) {
+  const norm = (p) => {
+    const s = path.resolve(String(p)).replace(/[\\/]+$/, '');
+    return platform === 'win32' ? s.toLowerCase() : s;
+  };
+  let here;
+  try { here = norm(cwd); } catch { return false; }
+  let osHome = '';
+  try { osHome = os.homedir(); } catch { /* none */ }
+  return [env.HOME, env.USERPROFILE, osHome].some((h) => {
+    if (typeof h !== 'string' || !h.trim()) return false;
+    try { return norm(h) === here; } catch { return false; }
+  });
+}
+
 function repoRootFrom(cwd, git) {
   try {
     return git(['rev-parse', '--show-toplevel']) || null;
@@ -113,10 +138,20 @@ async function run(event, input, deps = {}) {
 
   const dir = state.stateDir(env);
   const log = (msg) => state.appendLog(dir, `${event} ${sessionId.slice(0, 8)} ${msg}`);
-  const project = title.resolveProject({ cwd, projectSource: cfg.projectSource, git, override: cfg.projectOverride });
+  const atHome = !repoRoot && !cfg.projectOverride && isHomeDir(cwd, env);
+  // Empty at home: the provisional title is skipped and the final one is the topic alone.
+  const project = atHome ? '' : title.resolveProject({ cwd, projectSource: cfg.projectSource, git, override: cfg.projectOverride });
+  // What the mod accelerator needs to ask the same question the hook would.
+  const gen = { model: cfg.model, system: buildSystemPrompt(cfg.titleInstructions), timeoutMs: cfg.timeoutMs };
   const current = state.readState(dir, sessionId);
-  const st = current && current.v === STATE_VERSION ? current : null;
-  const save = (patch) => state.writeState(dir, sessionId, { v: STATE_VERSION, project, attempts: 0, ...(st || {}), ...patch, ts: now() });
+  let st = current && current.v === STATE_VERSION ? current : null;
+  // The session's scratchpad, shared with the optional mod (lib/hint.js).
+  const pad = hints.scratchpad(input.scratchpad_dir);
+  const save = (patch) => {
+    const next = { v: STATE_VERSION, project, attempts: 0, ...(st || {}), gen, ...patch, ts: now() };
+    state.writeState(dir, sessionId, next);
+    hints.writeStatus(pad, sessionId, next);
+  };
 
   if (event === 'SessionStart') {
     if (input.agent_type) return null;
@@ -125,6 +160,8 @@ async function run(event, input, deps = {}) {
     const existing = typeof input.session_title === 'string' ? input.session_title.trim() : '';
     if (existing) {
       if (st && existing === st.title) return null; // our own title, nothing to do
+      // The host's placeholder, already identified on an earlier prompt: not a user's choice.
+      if (st && st.hostTitle && existing === st.hostTitle) return st.stage === 'final' ? output(event, st.title) : null;
       // Our provisional title on a session whose state was pruned: keep naming it.
       if (!st && existing === project) {
         save({ stage: 'provisional', title: project });
@@ -139,8 +176,8 @@ async function run(event, input, deps = {}) {
     // Resumed with our final title but Claude Code did not pass it back: keep it.
     if (st && st.stage === 'final' && st.title) return output(event, st.title);
     save({ stage: 'provisional', title: project });
-    log(`provisional "${project}"`);
-    return output(event, project);
+    log(project ? `provisional "${project}"` : 'provisional (home folder, no project name)');
+    return project ? output(event, project) : null;
   }
 
   if (event === 'UserPromptSubmit') {
@@ -148,7 +185,25 @@ async function run(event, input, deps = {}) {
     // Claude Code passes the current custom title. One we did not set means the
     // user renamed the session (/rename, claude.ai): hands off from now on.
     const custom = typeof input.session_title === 'string' ? input.session_title.trim() : '';
-    if (!command && custom && !(st && custom === st.title)) {
+    // A title that is only the prompt itself came from the host app, so it does
+    // not count. Two guards keep a deliberate name safe: only the session's
+    // first prompt is compared, and a title that was there before the hook could
+    // see it arrive (which may be a `--name`) has to be a cut-off prompt, not
+    // merely an equal one.
+    const first = Boolean(st && !st.prompted && !st.attempts);
+    const echo = custom && !command && (!st || first) ? title.promptEcho(custom, input.prompt) : null;
+    const isPlaceholder = echo === 'cut'
+      ? !st || st.stage === 'provisional' || (st.stage === 'user' && st.title === custom)
+      : echo === 'whole' && first && st.stage === 'provisional';
+    if (isPlaceholder) {
+      st = { ...(st || {}), stage: 'provisional', title: project, hostTitle: custom, prompted: true };
+      save({});
+      log('host placeholder title, naming the session anyway');
+    } else if (first) {
+      st = { ...st, prompted: true };
+      save({});
+    }
+    if (!command && custom && !(st && (custom === st.title || custom === st.hostTitle))) {
       if (!st || st.stage !== 'user' || st.title !== custom) {
         save({ stage: 'user', title: custom });
         log('user-titled mid-session, leaving alone');
@@ -163,9 +218,29 @@ async function run(event, input, deps = {}) {
         return output(event, full);
       }
       if (command.kind === 'regenerate') {
-        save({ stage: 'provisional', title: project, attempts: 0, lastAttemptTs: 0, reasserts: 0, reasserted: undefined });
+        // At home there is no project title to fall back to: the title on screen stays,
+        // and is remembered as ours so the next prompt does not take it for a rename.
+        st = { ...(st || {}), stage: 'provisional', title: project || custom, attempts: 0, lastAttemptTs: 0, reasserts: 0, reasserted: undefined };
+        save({});
+        // Name it now from what the user has written so far; otherwise the next prompt will.
+        const recent = transcript.recentUserText(input.transcript_path);
+        if (recent) {
+          let raw = null;
+          try {
+            raw = await generate({ prompt: recent, model: cfg.model, timeoutMs: cfg.timeoutMs, env, system: gen.system, log: (m) => log(`generate: ${m}`) });
+          } catch (err) {
+            log(`generate threw: ${err && err.message}`);
+          }
+          const topic = title.sanitizeTopic(raw, { maxWords: cfg.maxWords });
+          if (topic) {
+            const full = title.formatTitle(project, topic, { separator: cfg.separator });
+            save({ stage: 'final', title: full, reasserts: 0 });
+            log(`regenerated "${full}"`);
+            return output(event, full);
+          }
+        }
         log('re-armed by /session-name');
-        return output(event, project);
+        return project ? output(event, project) : null;
       }
       return null; // --remote / --doctor: handled by the command's markdown
     }
@@ -184,15 +259,34 @@ async function run(event, input, deps = {}) {
     if (attempts >= MAX_ATTEMPTS) return null;
     if (st && st.lastAttemptTs && now() - st.lastAttemptTs < RETRY_INTERVAL_MS) return null;
     save({ stage: 'provisional', title: (st && st.title) || project, attempts: attempts + 1, lastAttemptTs: now() });
-    let raw = null;
-    try {
-      raw = await generate({ prompt: input.prompt, model: cfg.model, timeoutMs: cfg.timeoutMs, env, log: (m) => log(`generate: ${m}`) });
-    } catch (err) {
-      log(`generate threw: ${err && err.message}`);
-    }
-    const topic = title.sanitizeTopic(raw, { maxWords: cfg.maxWords });
+    // Fast path: the mod may already have asked the model for this very prompt.
+    const hint = hints.takeHint(pad, sessionId, hints.promptKey(input.prompt), now());
+    let topic = hint && hint.topic ? title.sanitizeTopic(hint.topic, { maxWords: cfg.maxWords }) : null;
+    if (topic) log(`topic from the mod in ${hint.spentMs} ms`);
+    let fatal = false;
     if (!topic) {
-      log(`generation failed (attempt ${attempts + 1})`);
+      // Never slower than today: claude -p only gets what the mod left of the budget.
+      const timeoutMs = hint ? Math.max(250, cfg.timeoutMs - hint.spentMs) : cfg.timeoutMs;
+      let raw = null;
+      try {
+        raw = await generate({
+          prompt: input.prompt, model: cfg.model, timeoutMs, env, system: gen.system,
+          log: (m) => log(`generate: ${m}`),
+          onFailure: (kind) => { if (kind === 'fatal') fatal = true; },
+        });
+      } catch (err) {
+        log(`generate threw: ${err && err.message}`);
+      }
+      topic = title.sanitizeTopic(raw, { maxWords: cfg.maxWords });
+    }
+    if (!topic) {
+      if (fatal) {
+        // Login, quota or rate limit: it will not fix itself on the next prompt.
+        save({ attempts: MAX_ATTEMPTS });
+        log('generation refused (auth, quota or rate limit): no more attempts this session');
+      } else {
+        log(`generation failed (attempt ${attempts + 1})`);
+      }
       return null;
     }
     const full = title.formatTitle(project, topic, { separator: cfg.separator });
@@ -233,4 +327,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { run, isCodexInput, isGrokInput, STATE_VERSION, MAX_ATTEMPTS, RETRY_INTERVAL_MS, REASSERTS };
+module.exports = { run, isCodexInput, isGrokInput, isHomeDir, STATE_VERSION, MAX_ATTEMPTS, RETRY_INTERVAL_MS, REASSERTS };

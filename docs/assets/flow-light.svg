@@ -22,9 +22,9 @@
   <circle cx="491" cy="112" r="17" fill="none" stroke="#2346D8" stroke-width="2"/>
   <text x="491" y="118" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="700" fill="#2346D8">2</text>
   <text x="521" y="119" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="700" fill="#18202E">First real prompt</text>
-  <text x="479" y="166" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="16" fill="#5F6779">A fast model writes a 3 to 7 word</text>
-  <text x="479" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="16" fill="#5F6779">topic in your language, through</text>
-  <text x="479" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="16" fill="#5F6779">your own Claude login.</text>
+  <text x="479" y="166" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="16" fill="#5F6779">A fast model names the goal in</text>
+  <text x="479" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="16" fill="#5F6779">2 to 6 words, in your language.</text>
+  <text x="479" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="16" fill="#5F6779">About 1 s with fast mode.</text>
   
   <g transform="rotate(0 628.5 264.5)">
     <path d="M477,253 Q477,250 480,250 L773,250 L780,264.5 L773,279 L480,279 Q477,279 477,276 Z" fill="#1A36AC" transform="translate(0 2)"/>
