@@ -636,3 +636,12 @@ test('/session-name --regenerate whose generation fails falls back to re-arming'
   assert.equal(st.stage, 'provisional');
   assert.equal(st.attempts, 0, 're-armed: the next prompt may still try');
 });
+
+test('doctor tells whether fast mode is available for this Claude Code', () => {
+  const { fastModeLine, MIN_FAST } = require('../hooks/session-name-cli');
+  assert.equal(MIN_FAST, '2.1.287');
+  assert.match(fastModeLine('2.1.332 (Claude Code)'), /^fast mode: available/);
+  assert.match(fastModeLine('2.1.287 (Claude Code)'), /^fast mode: available/);
+  assert.match(fastModeLine('2.1.200 (Claude Code)'), /^fast mode: needs Claude Code 2\.1\.287/);
+  assert.equal(fastModeLine('unknown'), null);
+});
