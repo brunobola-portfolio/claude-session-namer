@@ -2,7 +2,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brunobola-portfolio/claude-session-namer/main/docs/assets/hero-narrow-dark.svg">
   <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/brunobola-portfolio/claude-session-namer/main/docs/assets/hero-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brunobola-portfolio/claude-session-namer/main/docs/assets/hero-dark.svg">
-  <img alt="session-namer: project-first titles for every AI coding session, shown as three label-maker tapes reading 'webapp - Fix Safari login redirect loop', 'arcva-2.0 - Migração de faturas para V10' and 'crm - Paginación en listado de clientes'" src="https://raw.githubusercontent.com/brunobola-portfolio/claude-session-namer/main/docs/assets/hero-light.svg" width="100%">
+  <img alt="session-namer: project-first titles for every AI coding session, shown as three label-maker tapes reading 'webapp - Safari login redirect loop', 'arcva-2.0 - Migração de faturas para V10' and 'crm - Paginación del listado de clientes'" src="https://raw.githubusercontent.com/brunobola-portfolio/claude-session-namer/main/docs/assets/hero-light.svg" width="100%">
 </picture>
 
 <p align="center">
@@ -17,9 +17,9 @@
 <p align="center"><a href="LEIA-ME.md">Português</a></p>
 
 **session-namer** gives every AI coding session a title that says which
-project it belongs to and what it is about: `webapp - Fix Safari login
-redirect loop`. It writes the title from your first real prompt, in the
-language you wrote it. In Claude Code the title stays put in the terminal,
+project it belongs to and what it is about: `webapp - Safari login redirect
+loop`. It writes the title from your first real prompt, in the language you
+wrote it, and with fast mode in Claude Code it is there in about a second. In Claude Code the title stays put in the terminal,
 the session picker, VS Code and on your phone. Thirteen other coding agents
 get the same kind of title through their own mechanisms (see
 [Works with](#works-with)).
@@ -104,7 +104,8 @@ opening any of them.
 | | Native titles (Claude Code) | session-namer |
 | :-- | :-- | :-- |
 | Project in the title | No | Yes, from the git repository, shared by all worktrees |
-| Topic | Summary of the first prompt | 3 to 7 words, in the language of your prompt |
+| Topic | Summary of the first prompt | A 2 to 6 word name for the goal, in the language of your prompt |
+| Session opened in your home folder | Its own generated title | The topic alone, without your user folder's name |
 | `ok`, `continue`, `/resume` as the first message | Based on the first prompt, whatever it is | Ignored, no model call; the next real prompt names the session |
 | Stable in Remote Control | Follows your latest message | Fixed once set, like `/rename` |
 | VS Code sidebar | Its own generated title | Set again on the next two prompts, so it does not drift |
@@ -120,7 +121,7 @@ opening any of them.
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brunobola-portfolio/claude-session-namer/main/docs/assets/flow-narrow-dark.svg">
   <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/brunobola-portfolio/claude-session-namer/main/docs/assets/flow-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brunobola-portfolio/claude-session-namer/main/docs/assets/flow-dark.svg">
-  <img alt="Three steps. 1, session starts: title becomes the git repo name. 2, first real prompt: a fast model writes a 3 to 7 word topic in your language. 3, next two prompts: the title is set again. Below, three guarantees: trivial prompts cost nothing, your title wins, and failures keep the project title." src="https://raw.githubusercontent.com/brunobola-portfolio/claude-session-namer/main/docs/assets/flow-light.svg" width="100%">
+  <img alt="Three steps. 1, session starts: title becomes the git repo name. 2, first real prompt: a fast model names the goal in 2 to 6 words, in your language, in about a second with fast mode. 3, next two prompts: the title is set again. Below, three guarantees: trivial prompts cost nothing, your title wins, and failures keep the project title." src="https://raw.githubusercontent.com/brunobola-portfolio/claude-session-namer/main/docs/assets/flow-light.svg" width="100%">
 </picture>
 
 The title is set through each agent's own supported mechanism (in Claude
@@ -128,14 +129,26 @@ Code, the documented `sessionTitle` hook output), so it shows up everywhere
 that agent shows titles. The topic comes from one call to a fast model
 through **a login you already have**: `claude -p` with Haiku by default, about
 USD 0.004 per session, or the agent's own model where the adapter supports it.
-If a call fails, it retries at most twice more. The prompt is truncated and
+If a call fails, it retries at most twice more, unless the failure is a
+login, quota or rate-limit refusal, which will not fix itself. The prompt is truncated and
 wrapped so that instructions inside it are summarised, never followed.
 
-In Claude Code the first real prompt waits while the topic is written,
-usually 5 to 15 s (never longer than `timeout_ms`, 20 s by default), and
-Claude Code shows "Naming this session" meanwhile. Session start and every
-later prompt cost under 100 ms. The design, state machine and trade-offs are in
+In Claude Code the first real prompt waits while the topic is written, and
+Claude Code shows "Naming this session" meanwhile: about 1 s with fast mode,
+otherwise usually 2 to 6 s (never longer than `timeout_ms`, 20 s by default). Session
+start and every later prompt cost under 100 ms. The design, state machine and trade-offs are in
 [docs/architecture.md](docs/architecture.md).
+
+### Fast mode (Claude Code 2.1.287 and later)
+
+On recent Claude Code (CLI, Desktop, and VS Code 2.1.299 and later) the
+plugin also loads a small mod. It asks for the topic through your session's
+own connection before the hook runs, so the naming step drops from 2.4 s to
+under 1 s (measured on Claude Code 2.1.332), and a one-line toast confirms
+the name: `Named · webapp - Safari login redirect loop`. There is nothing to
+set up. Older versions, other agents and organisations that switch mods off
+keep the standard path, which never waits longer than before. The mod never
+sets the title itself; the hook does, with the same rules.
 
 ## Works with
 
@@ -160,7 +173,7 @@ yet. The full matrix, with versions, mechanisms and caveats, is in
 | Command | Effect |
 | :-- | :-- |
 | `/session-name Name I want` | Renames to `<project> - Name I want` now and locks it |
-| `/session-name` or `/session-name --regenerate` | Back to the project name; the next message writes a fresh topic |
+| `/session-name` or `/session-name --regenerate` | Writes a fresh topic now from your recent messages (if it cannot, the next message does) |
 | `/session-name --remote` | How to continue this session from your phone or browser |
 | `/session-name --doctor` | Node, `claude` path and version, options, recent log lines and a timed dry run |
 
@@ -173,7 +186,8 @@ session-namer@claude-session-namer` shows these:
 | :-- | :-- | :-- |
 | `model` | `haiku` | Model alias or id that writes the topic |
 | `separator` | ` - ` | Text between project and topic |
-| `max_words` | `7` | Most words in a topic (3 to 12); longer topics are cut |
+| `max_words` | `6` | Most words in a topic (3 to 12); longer topics are cut |
+| `title_instructions` | empty | Your own style rule, up to 300 characters, such as `English only, lowercase` |
 | `timeout_ms` | `20000` | How long to wait for the topic (1 to 22 s) before keeping the project title |
 | `project_source` | `git` | `git` uses the repository name, shared by worktrees; `cwd` uses the folder name |
 | `name_headless` | `false` | Also name `claude -p` sessions |
@@ -182,7 +196,8 @@ session-namer@claude-session-namer` shows these:
 **Environment variables** work in every agent and override the options:
 `SESSION_NAMER_ENABLED`, `CLAUDE_SESSION_NAMER=off`, `SESSION_NAMER_MODEL`,
 `SESSION_NAMER_TIMEOUT_MS`, `SESSION_NAMER_MAX_WORDS`,
-`SESSION_NAMER_SEPARATOR`, `SESSION_NAMER_PROJECT_SOURCE`,
+`SESSION_NAMER_SEPARATOR`, `SESSION_NAMER_TITLE_INSTRUCTIONS`,
+`SESSION_NAMER_PROJECT_SOURCE`,
 `SESSION_NAMER_NAME_HEADLESS`, `SESSION_NAMER_CLAUDE_PATH` and
 `SESSION_NAMER_BARE=1` (faster `claude --bare`, API-key logins only).
 
@@ -209,6 +224,9 @@ name: a name passed to `--remote-control` takes priority over any title.
 - The headless `claude -p` call runs with no settings, no MCP servers, no
   tools and no slash commands, so it cannot run anything or trigger other
   hooks.
+- Fast mode asks the same model the same question through the session you
+  are already in: one short completion with no tools. It writes two small
+  files in the session's scratchpad and nothing else.
 - Titles are stripped of control characters, escape sequences, invisible and
   bidi characters, and rejected if the model answered instead of titling.
 - Every hook exits 0 on every path. If anything fails, the session keeps its

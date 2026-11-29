@@ -157,10 +157,32 @@ so scripts and CI never pay for a title nobody will read.
 | Moment | Latency | Cost |
 | :-- | :-- | :-- |
 | SessionStart | under 100 ms (two quick `git rev-parse` calls) | none |
-| First eligible prompt | 5 to 15 s, mostly Claude Code's own startup; Claude Code shows "Naming this session" meanwhile | about USD 0.004 with Haiku |
+| First eligible prompt, fast mode | 0.8 to 1.0 s (measured, Claude Code 2.1.332) | about USD 0.004 with Haiku |
+| First eligible prompt, standard path | usually 2 to 6 s, mostly Claude Code's own startup; Claude Code shows "Naming this session" meanwhile | about USD 0.004 with Haiku |
 | Every other prompt | under 100 ms | none |
 
 The first-prompt wait is the one trade-off of setting the title live from a
 hook: `UserPromptSubmit` hooks run before the prompt is sent, and async hooks
 cannot set a title. If the wait matters more to you than the title, set
 `timeout_ms` lower; the plugin gives up cleanly and keeps the project title.
+
+## Fast mode (optional mod)
+
+Claude Code 2.1.287 and later load `hooks/accelerator.ts`, registered under
+`modules` in `hooks/hooks.json`. Older versions ignore the key (verified
+on 2.1.152).
+
+1. On `prompt.submit`, before the command hook, the mod reads
+   `session-namer-status.json` from the session scratchpad. If the session is
+   still provisional, it asks the same model with the same system prompt
+   through `$.model.complete` (capped at 3 s) and writes
+   `session-namer-hint.json`: the topic, the prompt's key and the time spent.
+2. The command hook takes the hint only for the same session and prompt and
+   under 60 s old, sanitises it like any answer and skips `claude -p`. If the
+   mod failed, `claude -p` gets only the budget the mod left, so the wait is
+   never longer than without the mod.
+3. After the hook, the mod reads the status again and shows
+   `Named · <title>` once when the title changed.
+
+The hook stays the only writer of the title, and the mod swallows every error.
+If an organisation turns mods off, nothing changes but the speed.

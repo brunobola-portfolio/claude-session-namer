@@ -40,14 +40,14 @@ O `--detect` configura todos os agentes suportados que estiverem no `PATH`. A ma
 
 O Claude Code é estável; os restantes adaptadores estão em beta. A matriz completa está em [docs/harnesses.md](docs/harnesses.md).
 
-**Como funciona:** ao arrancar, a sessão recebe o nome do projeto (nome do repositório git, o mesmo em todas as worktrees). Na primeira mensagem real, um modelo rápido resume o pedido em 3 a 7 palavras, por cerca de 0,004 USD por sessão, através de um login que já tens. Mensagens triviais (`ok`, `continua`, comandos com `/`) não gastam nada. Títulos que definas à mão nunca são alterados.
+**Como funciona:** ao arrancar, a sessão recebe o nome do projeto (nome do repositório git, o mesmo em todas as worktrees). Na primeira mensagem real, um modelo rápido dá-lhe um nome de 2 a 6 palavras, na língua do pedido, por cerca de 0,004 USD por sessão, através de um login que já tens. Com o modo rápido (Claude Code 2.1.287 ou mais recente) o título aparece em cerca de 1 s e uma notificação curta confirma-o. Sessões abertas na pasta pessoal ficam só com o assunto. Mensagens triviais (`ok`, `continua`, comandos com `/`) não gastam nada. Títulos que definas à mão nunca são alterados.
 
 **Comando `/session-name`** (Claude Code):
 
 | Comando | Efeito |
 | :-- | :-- |
 | `/session-name Nome que eu quero` | Renomeia já para `<projeto> - Nome que eu quero` e bloqueia-o |
-| `/session-name` ou `/session-name --regenerate` | Volta ao nome do projeto e gera um assunto novo na próxima mensagem |
+| `/session-name` ou `/session-name --regenerate` | Gera já um assunto novo a partir das tuas mensagens recentes (se não conseguir, a próxima mensagem gera-o) |
 | `/session-name --remote` | Explica como continuar a sessão no telemóvel ou no browser |
 | `/session-name --doctor` | Diagnóstico completo |
 

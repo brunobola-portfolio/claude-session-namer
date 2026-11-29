@@ -7,14 +7,39 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+_Named in about a second, with shorter titles and a confirmation toast._
+
+### Added
+
+- **Fast mode in Claude Code 2.1.287 and later.** A small mod asks for the topic
+  through your session's own connection, so the first prompt waits under 1 s
+  instead of about 2.5 s, and a toast confirms the name. Nothing to set up;
+  older versions keep the standard path.
+- **`/session-name --regenerate` renames the session right away.** It reads
+  your recent messages and writes a fresh topic in the same prompt, instead of
+  waiting for your next message.
+- **`title_instructions` sets your own title style.** For example `English
+  only, lowercase`. Up to 300 characters; it shapes the style but cannot
+  override the plugin's safety rules.
+
 ### Changed
 
+- **Topics read like names.** A 2 to 6 word noun phrase under 40 characters,
+  such as `Safari login redirect loop`, instead of a shortened sentence.
+  `max_words` now defaults to 6.
+- **Sessions opened in your home folder no longer start with your user name.**
+  They get the topic alone.
+- **Login, quota and rate-limit errors stop the retries.** The plugin used to
+  try twice more; those errors do not fix themselves within a session.
 - **`/session-name --doctor` starts with the installed plugin version.** The
   README explains how to turn on auto-update, which Claude Code leaves off for
   third-party marketplaces.
 
 ### Fixed
 
+- **Titles stay in the language of your prompt.** English and Spanish prompts
+  could get a Portuguese title copied from an example in the model
+  instructions.
 - **Sessions started from T3 Code get a title.** T3 Code names each session with
   the start of your prompt and `...`, which the plugin took for a rename of
   yours. It now replaces that placeholder; names you choose still win.

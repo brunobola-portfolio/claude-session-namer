@@ -15,7 +15,7 @@
   <path d="M562,138 h40 m-8,-6 l8,6 l-8,6" fill="none" stroke="#2346D8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   <rect x="624" y="125" width="49" height="26" rx="5" fill="#F2C230"/>
   <text x="634" y="143" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="700" fill="#3A2E00" textLength="28.799999999999997" lengthAdjust="spacingAndGlyphs">api</text>
-  <text x="685" y="143" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" fill="#18202E"><tspan fill="#5F6779">- </tspan>Fix failing invoice export tests</text>
+  <text x="685" y="143" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" fill="#18202E"><tspan fill="#5F6779">- </tspan>Invoice export test failures</text>
   <text x="1216" y="144" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" fill="#5F6779">3m</text>
   <line x1="56" y1="216" x2="524" y2="216" stroke="#E3E5EA"/>
   <line x1="616" y1="216" x2="1224" y2="216" stroke="#E3E5EA"/>
@@ -24,7 +24,7 @@
   <path d="M562,190 h40 m-8,-6 l8,6 l-8,6" fill="none" stroke="#2346D8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   <rect x="624" y="177" width="78" height="26" rx="5" fill="#F2C230"/>
   <text x="634" y="195" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="700" fill="#3A2E00" textLength="57.599999999999994" lengthAdjust="spacingAndGlyphs">webapp</text>
-  <text x="714" y="195" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" fill="#18202E"><tspan fill="#5F6779">- </tspan>Fix flaky checkout e2e tests</text>
+  <text x="714" y="195" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" fill="#18202E"><tspan fill="#5F6779">- </tspan>Flaky checkout e2e tests</text>
   <text x="1216" y="196" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" fill="#5F6779">18m</text>
   <line x1="56" y1="268" x2="524" y2="268" stroke="#E3E5EA"/>
   <line x1="616" y1="268" x2="1224" y2="268" stroke="#E3E5EA"/>
@@ -42,7 +42,7 @@
   <path d="M562,294 h40 m-8,-6 l8,6 l-8,6" fill="none" stroke="#2346D8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   <rect x="624" y="281" width="49" height="26" rx="5" fill="#F2C230"/>
   <text x="634" y="299" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="700" fill="#3A2E00" textLength="28.799999999999997" lengthAdjust="spacingAndGlyphs">crm</text>
-  <text x="685" y="299" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" fill="#18202E"><tspan fill="#5F6779">- </tspan>Paginación en listado de clientes</text>
+  <text x="685" y="299" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" fill="#18202E"><tspan fill="#5F6779">- </tspan>Paginación del listado de clientes</text>
   <text x="1216" y="300" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" fill="#5F6779">2h</text>
   <line x1="56" y1="372" x2="524" y2="372" stroke="#E3E5EA"/>
   <line x1="616" y1="372" x2="1224" y2="372" stroke="#E3E5EA"/>
@@ -51,6 +51,6 @@
   <path d="M562,346 h40 m-8,-6 l8,6 l-8,6" fill="none" stroke="#2346D8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   <rect x="624" y="333" width="68" height="26" rx="5" fill="#F2C230"/>
   <text x="634" y="351" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="700" fill="#3A2E00" textLength="48" lengthAdjust="spacingAndGlyphs">infra</text>
-  <text x="704" y="351" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" fill="#18202E"><tspan fill="#5F6779">- </tspan>Rotate staging TLS certificates</text>
+  <text x="704" y="351" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" fill="#18202E"><tspan fill="#5F6779">- </tspan>Staging TLS certificate rotation</text>
   <text x="1216" y="352" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" fill="#5F6779">yesterday</text>
 </svg>
