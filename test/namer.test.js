@@ -573,3 +573,51 @@ test('a hint never overrides a title the user chose', async () => {
   assert.equal(await run('UserPromptSubmit', prompt(text, { session_title: 'my own name' }), deps), null);
   assert.equal(readState(dir, 's1').title, 'my own name');
 });
+
+// ---- 1.5: --regenerate names the session right away -------------------------
+
+const transcriptWith = (...texts) => {
+  const file = path.join(tmp(), 't.jsonl');
+  fs.writeFileSync(file, texts.map((t) => JSON.stringify({ type: 'user', message: { role: 'user', content: t } })).join('\n') + '\n');
+  return file;
+};
+
+test('/session-name --regenerate names the session from the conversation in the same prompt', async () => {
+  const { dir, deps, generateCalls } = makeDeps({ topic: 'Exportação CSV de faturas' });
+  writeState(dir, 's1', { v: 1, stage: 'final', title: 'arcva-2.0 - Old topic', attempts: 1, reasserts: 2 });
+  const transcript_path = transcriptWith('Migra as faturas para a V10', 'Agora exporta as faturas em CSV');
+  const out = await run('UserPromptSubmit', prompt('/session-name --regenerate', { transcript_path, session_title: 'arcva-2.0 - Old topic' }), deps);
+  assert.equal(out.hookSpecificOutput.sessionTitle, 'arcva-2.0 - Exportação CSV de faturas');
+  assert.equal(generateCalls.length, 1);
+  assert.equal(generateCalls[0].prompt, 'Migra as faturas para a V10\n\nAgora exporta as faturas em CSV');
+  const st = readState(dir, 's1');
+  assert.equal(st.stage, 'final');
+  assert.equal(st.reasserts, 0);
+});
+
+test('/session-name --regenerate after a manual title unlocks it and names from the transcript', async () => {
+  const { dir, deps } = makeDeps({ topic: 'Exportação CSV de faturas' });
+  writeState(dir, 's1', { v: 1, stage: 'user', title: 'arcva-2.0 - Mine', attempts: 0 });
+  const transcript_path = transcriptWith('Agora exporta as faturas em CSV');
+  const out = await run('UserPromptSubmit', prompt('/session-name', { transcript_path, session_title: 'arcva-2.0 - Mine' }), deps);
+  assert.equal(out.hookSpecificOutput.sessionTitle, 'arcva-2.0 - Exportação CSV de faturas');
+});
+
+test('/session-name --regenerate with nothing usable in the transcript falls back to re-arming', async () => {
+  const { dir, deps, generateCalls } = makeDeps();
+  writeState(dir, 's1', { v: 1, stage: 'final', title: 'arcva-2.0 - Old topic', attempts: 1 });
+  const out = await run('UserPromptSubmit', prompt('/session-name --regenerate', { transcript_path: transcriptWith('ok') }), deps);
+  assert.equal(out.hookSpecificOutput.sessionTitle, 'arcva-2.0');
+  assert.equal(generateCalls.length, 0);
+  assert.equal(readState(dir, 's1').stage, 'provisional');
+});
+
+test('/session-name --regenerate whose generation fails falls back to re-arming', async () => {
+  const { dir, deps } = makeDeps({ topic: null });
+  writeState(dir, 's1', { v: 1, stage: 'final', title: 'arcva-2.0 - Old topic', attempts: 1 });
+  const out = await run('UserPromptSubmit', prompt('/session-name --regenerate', { transcript_path: transcriptWith('Agora exporta as faturas em CSV') }), deps);
+  assert.equal(out.hookSpecificOutput.sessionTitle, 'arcva-2.0');
+  const st = readState(dir, 's1');
+  assert.equal(st.stage, 'provisional');
+  assert.equal(st.attempts, 0, 're-armed: the next prompt may still try');
+});

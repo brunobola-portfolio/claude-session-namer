@@ -12,6 +12,7 @@ const path = require('node:path');
 const { loadConfig } = require('../lib/config');
 const state = require('../lib/state');
 const hints = require('../lib/hint');
+const transcript = require('../lib/transcript');
 const title = require('../lib/title');
 const { generateTopic, buildSystemPrompt } = require('../lib/generate');
 
@@ -211,7 +212,25 @@ async function run(event, input, deps = {}) {
         return output(event, full);
       }
       if (command.kind === 'regenerate') {
-        save({ stage: 'provisional', title: project, attempts: 0, lastAttemptTs: 0, reasserts: 0, reasserted: undefined });
+        st = { ...(st || {}), stage: 'provisional', title: project, attempts: 0, lastAttemptTs: 0, reasserts: 0, reasserted: undefined };
+        save({});
+        // Name it now from what the user has written so far; otherwise the next prompt will.
+        const recent = transcript.recentUserText(input.transcript_path);
+        if (recent) {
+          let raw = null;
+          try {
+            raw = await generate({ prompt: recent, model: cfg.model, timeoutMs: cfg.timeoutMs, env, system: gen.system, log: (m) => log(`generate: ${m}`) });
+          } catch (err) {
+            log(`generate threw: ${err && err.message}`);
+          }
+          const topic = title.sanitizeTopic(raw, { maxWords: cfg.maxWords });
+          if (topic) {
+            const full = title.formatTitle(project, topic, { separator: cfg.separator });
+            save({ stage: 'final', title: full, reasserts: 0 });
+            log(`regenerated "${full}"`);
+            return output(event, full);
+          }
+        }
         log('re-armed by /session-name');
         return project ? output(event, project) : null;
       }
