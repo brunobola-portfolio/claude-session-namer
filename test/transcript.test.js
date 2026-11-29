@@ -55,7 +55,7 @@ test('reads only the tail of a huge file and drops the cut first line', () => {
 
 test('missing, empty or unusable transcripts give null', () => {
   assert.equal(recentUserText(undefined), null);
-  assert.equal(recentUserText(path.join(os.tmpdir(), 'does-not-exist.jsonl')), null);
+  assert.equal(recentUserText(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'namer-tr-')), 'does-not-exist.jsonl')), null);
   assert.equal(recentUserText(write([])), null);
   assert.equal(recentUserText(write([user('ok'), user([{ type: 'tool_result', content: 'x' }])])), null);
 });
