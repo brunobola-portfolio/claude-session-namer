@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
-const { generateTopic, findClaude, promptForStdin, SYSTEM_PROMPT } = require('../lib/generate');
+const { generateTopic, findClaude, promptForStdin, SYSTEM_PROMPT, buildSystemPrompt, isFatalFailure } = require('../lib/generate');
 
 /** Build a fake spawn that returns a child which emits the given script. */
 function fakeSpawn(script) {
@@ -132,4 +132,53 @@ test('findClaude searches PATH, then well-known locations, else plain "claude"',
   assert.deepEqual(fallback, { command: 'cmd.exe', args: ['/d', '/s', '/c', 'C:\\Users\\u\\AppData\\Roaming\\npm\\claude.cmd'] });
   const none = findClaude({ PATH: '' }, { platform: 'linux', pathSep: ':', exists: () => false });
   assert.deepEqual(none, { command: 'claude', args: [] });
+});
+
+test('system prompt asks for short, name-like topics', () => {
+  assert.match(SYSTEM_PROMPT, /2 to 6 words/);
+  assert.match(SYSTEM_PROMPT, /under 40 characters/);
+  assert.match(SYSTEM_PROMPT, /noun phrase/);
+});
+
+test('buildSystemPrompt appends the user style preference after the guard', () => {
+  assert.equal(buildSystemPrompt(''), SYSTEM_PROMPT);
+  assert.equal(buildSystemPrompt(), SYSTEM_PROMPT);
+  const sys = buildSystemPrompt('Always lowercase');
+  assert.ok(sys.startsWith(SYSTEM_PROMPT));
+  assert.match(sys, /Always lowercase$/);
+  assert.match(sys, /never changes the rules above/);
+});
+
+test('generateTopic sends a custom system prompt', async () => {
+  const spawn = fakeSpawn((c) => { c.stdout.emit('data', Buffer.from(JSON.stringify({ result: 'ok topic' }))); c.emit('close', 0); });
+  await generateTopic({ ...base, env: {}, spawn, system: 'SYS' });
+  const { args } = spawn.calls[0];
+  assert.equal(args[args.indexOf('--system-prompt') + 1], 'SYS');
+});
+
+test('isFatalFailure spots auth, quota and rate limits only', () => {
+  for (const t of ['API Error: 401 Unauthorized', 'Invalid API key · Please run /login', 'Not logged in', 'Credit balance is too low',
+    'You have reached your usage limit', 'rate_limit_error', 'HTTP 429', 'API Error: 403 forbidden', 'quota exceeded']) {
+    assert.equal(isFatalFailure(t), true, t);
+  }
+  for (const t of ['timeout 20000 ms', 'spawn error: ENOENT', 'exit 1: something odd', '', null]) assert.equal(isFatalFailure(t), false, String(t));
+});
+
+test('generateTopic reports a fatal failure through onFailure', async () => {
+  const seen = [];
+  const spawn = fakeSpawn((c) => { c.stdout.emit('data', Buffer.from(JSON.stringify({ is_error: true, result: 'Invalid API key · Please run /login' }))); c.emit('close', 0); });
+  const topic = await generateTopic({ ...base, env: {}, spawn, onFailure: (kind) => seen.push(kind) });
+  assert.equal(topic, null);
+  assert.deepEqual(seen, ['fatal']);
+  const seen2 = [];
+  const spawn2 = fakeSpawn((c) => { c.stderr.emit('data', Buffer.from('boom')); c.emit('close', 1); });
+  await generateTopic({ ...base, env: {}, spawn: spawn2, onFailure: (kind) => seen2.push(kind) });
+  assert.deepEqual(seen2, ['transient']);
+});
+
+test('generateTopic picks up SESSION_NAMER_TITLE_INSTRUCTIONS when no system prompt is passed (adapters)', async () => {
+  const spawn = fakeSpawn((c) => { c.stdout.emit('data', Buffer.from(JSON.stringify({ result: 'ok topic' }))); c.emit('close', 0); });
+  await generateTopic({ ...base, env: { SESSION_NAMER_TITLE_INSTRUCTIONS: 'English only' }, spawn });
+  const { args } = spawn.calls[0];
+  assert.equal(args[args.indexOf('--system-prompt') + 1], buildSystemPrompt('English only'));
 });

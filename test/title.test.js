@@ -23,9 +23,9 @@ test('sanitizeTopic enforces word count and length', () => {
   assert.equal(sanitizeTopic('a b c d e f g h i j k l m'), null); // 13 words
   const long = 'palavra '.repeat(12).trim(); // 12 words, 95 chars
   const out = sanitizeTopic(long);
-  assert.ok(out.length <= 60);
+  assert.ok(out.length <= 48);
   assert.ok(!out.endsWith(' '));
-  assert.equal(out, 'palavra palavra palavra palavra palavra palavra palavra');
+  assert.equal(out, 'palavra palavra palavra palavra palavra palavra');
 });
 
 test('sanitizeTopic keeps unicode letters and internal punctuation', () => {
@@ -160,4 +160,16 @@ test('resolveProject handles submodules, bare repos and unsafe overrides', () =>
   assert.equal(resolveProject({ cwd: '/w/parent/libs/a', git: g('/w/parent/.git/modules/libs/a') }), 'a');
   assert.equal(resolveProject({ cwd: '/srv/repo.git', git: g('/srv/repo.git') }), 'repo');
   assert.equal(resolveProject({ cwd: '/w/x', override: 'ARC\u001b]0;evil\u0007VA' }), 'ARCVA');
+});
+
+test('topics are capped at 48 characters on a word boundary', () => {
+  const out = sanitizeTopic('Internationalisation of authentication configuration screens', { maxWords: 12 });
+  assert.ok(out.length <= 48, out);
+  assert.equal(out, 'Internationalisation of authentication');
+});
+
+test('formatTitle with no project is the topic alone', () => {
+  const { formatTitle } = require('../lib/title');
+  assert.equal(formatTitle('', 'Safari login redirect loop'), 'Safari login redirect loop');
+  assert.equal(formatTitle('', 'Safari login redirect loop', { separator: ' · ' }), 'Safari login redirect loop');
 });

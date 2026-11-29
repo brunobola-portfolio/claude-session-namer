@@ -8,7 +8,7 @@ const root = path.join(__dirname, '..');
 const readJson = (p) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
 
 const USER_CONFIG_KEYS = [
-  'model', 'separator', 'max_words', 'timeout_ms', 'project_source', 'name_headless', 'enabled',
+  'model', 'separator', 'max_words', 'title_instructions', 'timeout_ms', 'project_source', 'name_headless', 'enabled',
 ];
 
 test('plugin.json is valid and declares the documented userConfig keys', () => {

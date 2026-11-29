@@ -18,11 +18,12 @@ test('defaults when nothing is configured', () => {
     enabled: true,
     model: 'haiku',
     separator: ' - ',
-    maxWords: 7,
+    maxWords: 6,
     timeoutMs: 20000,
     projectSource: 'git',
     nameHeadless: false,
     projectOverride: null,
+    titleInstructions: '',
   });
   assert.deepEqual(DEFAULTS, cfg);
 });
@@ -91,7 +92,7 @@ test('numeric options are clamped and invalid values fall back to defaults', () 
   assert.equal(high.maxWords, 12);
   assert.equal(high.timeoutMs, 22000);
   const bad = loadConfig({ env: { SESSION_NAMER_MAX_WORDS: 'abc', SESSION_NAMER_TIMEOUT_MS: '', CLAUDE_PLUGIN_OPTION_PROJECT_SOURCE: 'nope' }, repoRoot: null });
-  assert.equal(bad.maxWords, 7);
+  assert.equal(bad.maxWords, 6);
   assert.equal(bad.timeoutMs, 20000);
   assert.equal(bad.projectSource, 'git');
 });
@@ -99,4 +100,12 @@ test('numeric options are clamped and invalid values fall back to defaults', () 
 test('separator is kept verbatim but an empty one falls back to default', () => {
   assert.equal(loadConfig({ env: { CLAUDE_PLUGIN_OPTION_SEPARATOR: '' }, repoRoot: null }).separator, ' - ');
   assert.equal(loadConfig({ env: { CLAUDE_PLUGIN_OPTION_SEPARATOR: ' · ' }, repoRoot: null }).separator, ' · ');
+});
+
+test('title_instructions: read from env or plugin option, cleaned and bounded', () => {
+  assert.equal(loadConfig({ env: { CLAUDE_PLUGIN_OPTION_TITLE_INSTRUCTIONS: 'Use lowercase' } }).titleInstructions, 'Use lowercase');
+  assert.equal(loadConfig({ env: { SESSION_NAMER_TITLE_INSTRUCTIONS: 'English only', CLAUDE_PLUGIN_OPTION_TITLE_INSTRUCTIONS: 'x' } }).titleInstructions, 'English only');
+  assert.equal(loadConfig({ env: { SESSION_NAMER_TITLE_INSTRUCTIONS: 'line one\n\u001b[31mline two\u0007' } }).titleInstructions, 'line one line two');
+  assert.equal(loadConfig({ env: { SESSION_NAMER_TITLE_INSTRUCTIONS: 'a'.repeat(500) } }).titleInstructions.length, 300);
+  assert.equal(loadConfig({ env: { SESSION_NAMER_TITLE_INSTRUCTIONS: '   ' } }).titleInstructions, '');
 });
