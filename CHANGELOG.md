@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-29
+
 _Named in about a second, with shorter titles and a confirmation toast._
 
 ### Added
