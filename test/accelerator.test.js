@@ -75,3 +75,22 @@ test('hooks.json loads the mod next to the command hooks', () => {
   assert.deepEqual(hooks.modules, ['./accelerator.ts']);
   assert.ok(fs.existsSync(path.join(root, 'hooks', 'accelerator.ts')));
 });
+
+test('the mod only asks for prompts the hook would name (same eligibility rules)', () => {
+  const title = require('../lib/title');
+  assert.deepEqual(constant('ACK_WORDS'), [...title.ACK_WORDS]);
+  assert.deepEqual(constant('FILLER_WORDS'), [...title.FILLER_WORDS]);
+  const start = src.indexOf('const worthAsking = (');
+  const end = src.indexOf('\n}\n', start);
+  const body = src.slice(start, end + 2).replace('const worthAsking = ', '').replace('(text: string): boolean =>', '(text) =>');
+  const names = ['PROMPT_MIN_CHARS', 'ACK_WORDS', 'FILLER_WORDS'];
+  const worthAsking = Function(...names, `return ${body}`)(...names.map(constant));
+  const samples = ['ok', 'Continua por favor, obrigado!', 'ok thanks a lot', 'yes please', '@src/app.ts @src/b.ts', '[Pasted text #1 +40 lines]',
+    '/session-name Foo bar', '!ls -la here now', '# a note to memory', 'Fix the login redirect loop on Safari', 'sim, avança agora',
+    'Migra as faturas para a V10', '   ', 'continue', 'Add tests @src/x.ts for the parser', 'thanks, next please'];
+  for (const s of samples) assert.equal(worthAsking(s), title.isEligiblePrompt(s), JSON.stringify(s));
+});
+
+test('the mod spends at most a quarter of timeout_ms', () => {
+  assert.match(src, /Math\.min\(MODEL_TIMEOUT_MS, Math\.floor\(\(gen\.timeoutMs \|\| 20000\) \/ 4\)\)/);
+});

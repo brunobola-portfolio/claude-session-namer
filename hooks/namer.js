@@ -142,7 +142,7 @@ async function run(event, input, deps = {}) {
   // Empty at home: the provisional title is skipped and the final one is the topic alone.
   const project = atHome ? '' : title.resolveProject({ cwd, projectSource: cfg.projectSource, git, override: cfg.projectOverride });
   // What the mod accelerator needs to ask the same question the hook would.
-  const gen = { model: cfg.model, system: buildSystemPrompt(cfg.titleInstructions) };
+  const gen = { model: cfg.model, system: buildSystemPrompt(cfg.titleInstructions), timeoutMs: cfg.timeoutMs };
   const current = state.readState(dir, sessionId);
   let st = current && current.v === STATE_VERSION ? current : null;
   // The session's scratchpad, shared with the optional mod (lib/hint.js).
@@ -218,7 +218,9 @@ async function run(event, input, deps = {}) {
         return output(event, full);
       }
       if (command.kind === 'regenerate') {
-        st = { ...(st || {}), stage: 'provisional', title: project, attempts: 0, lastAttemptTs: 0, reasserts: 0, reasserted: undefined };
+        // At home there is no project title to fall back to: the title on screen stays,
+        // and is remembered as ours so the next prompt does not take it for a rename.
+        st = { ...(st || {}), stage: 'provisional', title: project || custom, attempts: 0, lastAttemptTs: 0, reasserts: 0, reasserted: undefined };
         save({});
         // Name it now from what the user has written so far; otherwise the next prompt will.
         const recent = transcript.recentUserText(input.transcript_path);
@@ -264,7 +266,7 @@ async function run(event, input, deps = {}) {
     let fatal = false;
     if (!topic) {
       // Never slower than today: claude -p only gets what the mod left of the budget.
-      const timeoutMs = hint ? Math.max(1000, cfg.timeoutMs - hint.spentMs) : cfg.timeoutMs;
+      const timeoutMs = hint ? Math.max(250, cfg.timeoutMs - hint.spentMs) : cfg.timeoutMs;
       let raw = null;
       try {
         raw = await generate({

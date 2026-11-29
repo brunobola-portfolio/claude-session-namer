@@ -511,7 +511,7 @@ test('the hook passes the system prompt (with title_instructions) and keeps it i
   const { buildSystemPrompt } = require('../lib/generate');
   const { dir, deps, generateCalls } = makeDeps({ env: { SESSION_NAMER_TITLE_INSTRUCTIONS: 'English only', SESSION_NAMER_MODEL: 'claude-haiku-5-5' } });
   await run('SessionStart', startup(), deps);
-  assert.deepEqual(readState(dir, 's1').gen, { model: 'claude-haiku-5-5', system: buildSystemPrompt('English only') });
+  assert.deepEqual(readState(dir, 's1').gen, { model: 'claude-haiku-5-5', system: buildSystemPrompt('English only'), timeoutMs: 20000 });
   await run('UserPromptSubmit', prompt('Migra as faturas para a V10 e valida os testes'), deps);
   assert.equal(generateCalls[0].system, buildSystemPrompt('English only'));
 });
@@ -644,4 +644,34 @@ test('doctor tells whether fast mode is available for this Claude Code', () => {
   assert.match(fastModeLine('2.1.287 (Claude Code)'), /^fast mode: available/);
   assert.match(fastModeLine('2.1.200 (Claude Code)'), /^fast mode: needs Claude Code 2\.1\.287/);
   assert.equal(fastModeLine('unknown'), null);
+});
+
+// ---- 1.5 review fixes --------------------------------------------------------
+
+test('home folder: a failed --regenerate keeps naming armed instead of locking the old title', async () => {
+  const home = tmp();
+  const { dir, deps } = makeDeps({ topic: null, env: { HOME: home, USERPROFILE: home } });
+  const at = (o) => ({ ...o, cwd: home });
+  writeState(dir, 's1', { v: 1, project: '', stage: 'final', title: 'Fix login bug', attempts: 1 });
+  assert.equal(await run('UserPromptSubmit', at(prompt('/session-name --regenerate', { session_title: 'Fix login bug' })), deps), null);
+  // Next prompt: the host still shows the old title. It is ours, not the user's.
+  deps.generate = async () => 'Exportação CSV de faturas';
+  const out = await run('UserPromptSubmit', at(prompt('Agora exporta as faturas em CSV', { session_title: 'Fix login bug' })), deps);
+  assert.equal(out.hookSpecificOutput.sessionTitle, 'Exportação CSV de faturas');
+  assert.equal(readState(dir, 's1').stage, 'final');
+});
+
+test('the status file carries the time budget so the mod can stay within it', async () => {
+  const { dir, deps } = makeDeps({ env: { SESSION_NAMER_TIMEOUT_MS: '4000' } });
+  await run('SessionStart', startup(), deps);
+  assert.equal(readState(dir, 's1').gen.timeoutMs, 4000);
+});
+
+test('with a short timeout_ms, mod time plus claude -p time stays within it', async () => {
+  const { dir, deps, generateCalls } = makeDeps({ env: { SESSION_NAMER_TIMEOUT_MS: '1000' } });
+  await run('SessionStart', startup(), deps);
+  const text = 'Migra as faturas para a V10 e valida os testes';
+  putHint(dir, { promptKey: promptKey(text), topic: null, startedAt: 1_700_000_000_000 - 350, endedAt: 1_700_000_000_000 - 100 });
+  await run('UserPromptSubmit', withPad(prompt(text)), deps);
+  assert.equal(generateCalls[0].timeoutMs, 750);
 });

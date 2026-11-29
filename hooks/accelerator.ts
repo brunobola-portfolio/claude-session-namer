@@ -27,8 +27,10 @@ const PROMPT_TAIL = 300
 const PROMPT_MIN_CHARS = 12
 const MAX_ATTEMPTS = 3
 const RETRY_INTERVAL_MS = 60000
-/** The mod's model call never takes longer than this; the hook gets the rest of its budget. */
+/** The mod's model call never takes longer than this, nor a quarter of timeout_ms; the hook gets the rest. */
 const MODEL_TIMEOUT_MS = 3000
+const ACK_WORDS = ['ok', 'okay', 'k', 'yes', 'no', 'sim', 'não', 'nao', 'continue', 'continua', 'go', 'hi', 'hello', 'olá', 'ola', 'thanks', 'thank you', 'obrigado', 'obrigada', 'done', 'feito', 'next', 'próximo', 'proximo', 'y', 'n', 'sure', 'claro', 'segue', 'avança', 'avanca', 'prossegue', 'vai']
+const FILLER_WORDS = ['por', 'favor', 'please', 'pls', 'pf', 'e', 'and', 'then', 'depois', 'agora', 'now']
 
 type Status = {
   v: number
@@ -37,7 +39,7 @@ type Status = {
   title: string
   attempts: number
   lastAttemptTs: number
-  gen: { model: string; system: string } | null
+  gen: { model: string; system: string; timeoutMs?: number } | null
 }
 
 const promptKey = (text: string): string => {
@@ -60,10 +62,19 @@ const parseStatus = (raw: string, sessionId: string): Status | null => {
   }
 }
 
-/** What the person typed may name the session: same cheap gate as the hook's first checks. */
+/** Same rules as isEligiblePrompt() in lib/title.js, so the mod never asks for a prompt the hook would skip. */
 const worthAsking = (text: string): boolean => {
-  const s = String(text || '').trim()
-  return s.length >= PROMPT_MIN_CHARS && !/^[/!#]/.test(s)
+  if (typeof text !== 'string') return false
+  const s = text.trim()
+  if (s.length < PROMPT_MIN_CHARS) return false
+  if (/^[/!#]/.test(s)) return false
+  const stripped = s.replace(/@\S+/g, '').replace(/\[Pasted text[^\]]{0,200}\]/gi, '').trim()
+  if (stripped.length < PROMPT_MIN_CHARS) return false
+  const norm = s.toLowerCase().replace(/[\s.,!?;:]+$/u, '').replace(/^[\s.,!?;:]+/u, '')
+  if (ACK_WORDS.includes(norm)) return false
+  const tokens = norm.split(/[\s,]+/).filter(Boolean)
+  if (tokens.length <= 4 && tokens.every((t) => ACK_WORDS.includes(t) || FILLER_WORDS.includes(t))) return false
+  return true
 }
 
 export const register: Register = (on) => {
@@ -88,7 +99,7 @@ export const register: Register = (on) => {
           try {
             const r = await $.model.complete({
               model: gen.model, system: gen.system, prompt: wrap(e.text),
-              maxTokens: 60, effort: 'low', timeoutMs: MODEL_TIMEOUT_MS,
+              maxTokens: 60, effort: 'low', timeoutMs: Math.min(MODEL_TIMEOUT_MS, Math.floor((gen.timeoutMs || 20000) / 4)),
             })
             if (r.isAnswered && r.text.trim()) topic = r.text.trim().slice(0, 400)
           } catch {

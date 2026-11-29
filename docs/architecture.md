@@ -175,7 +175,7 @@ on 2.1.152).
 1. On `prompt.submit`, before the command hook, the mod reads
    `session-namer-status.json` from the session scratchpad. If the session is
    still provisional, it asks the same model with the same system prompt
-   through `$.model.complete` (capped at 3 s) and writes
+   through `$.model.complete` (capped at 3 s or a quarter of `timeout_ms`) and writes
    `session-namer-hint.json`: the topic, the prompt's key and the time spent.
 2. The command hook takes the hint only for the same session and prompt and
    under 60 s old, sanitises it like any answer and skips `claude -p`. If the
