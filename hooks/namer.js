@@ -145,7 +145,13 @@ async function run(event, input, deps = {}) {
   const gen = { model: cfg.model, system: buildSystemPrompt(cfg.titleInstructions) };
   const current = state.readState(dir, sessionId);
   let st = current && current.v === STATE_VERSION ? current : null;
-  const save = (patch) => state.writeState(dir, sessionId, { v: STATE_VERSION, project, attempts: 0, ...(st || {}), gen, ...patch, ts: now() });
+  // The session's scratchpad, shared with the optional mod (lib/hint.js).
+  const pad = hints.scratchpad(input.scratchpad_dir);
+  const save = (patch) => {
+    const next = { v: STATE_VERSION, project, attempts: 0, ...(st || {}), gen, ...patch, ts: now() };
+    state.writeState(dir, sessionId, next);
+    hints.writeStatus(pad, sessionId, next);
+  };
 
   if (event === 'SessionStart') {
     if (input.agent_type) return null;
@@ -252,7 +258,7 @@ async function run(event, input, deps = {}) {
     if (st && st.lastAttemptTs && now() - st.lastAttemptTs < RETRY_INTERVAL_MS) return null;
     save({ stage: 'provisional', title: (st && st.title) || project, attempts: attempts + 1, lastAttemptTs: now() });
     // Fast path: the mod may already have asked the model for this very prompt.
-    const hint = hints.takeHint(dir, sessionId, hints.promptKey(input.prompt), now());
+    const hint = hints.takeHint(pad, sessionId, hints.promptKey(input.prompt), now());
     let topic = hint && hint.topic ? title.sanitizeTopic(hint.topic, { maxWords: cfg.maxWords }) : null;
     if (topic) log(`topic from the mod in ${hint.spentMs} ms`);
     let fatal = false;

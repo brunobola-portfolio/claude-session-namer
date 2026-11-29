@@ -518,29 +518,30 @@ test('the hook passes the system prompt (with title_instructions) and keeps it i
 
 // ---- 1.5: fast path through the mod's hint ---------------------------------
 
-const { promptKey, hintFile } = require('../lib/hint');
-const putHint = (dir, body) => {
-  fs.mkdirSync(path.join(dir, 'hints'), { recursive: true });
-  fs.writeFileSync(hintFile(dir, 's1'), JSON.stringify({ v: 1, sessionId: 's1', startedAt: 1_700_000_000_000 - 800, endedAt: 1_700_000_000_000 - 100, ...body }));
+const { promptKey, HINT_FILE, STATUS_FILE } = require('../lib/hint');
+const pad = tmp();
+const putHint = (_dir, body) => {
+  fs.writeFileSync(path.join(pad, HINT_FILE), JSON.stringify({ v: 1, sessionId: 's1', startedAt: 1_700_000_000_000 - 800, endedAt: 1_700_000_000_000 - 100, ...body }));
 };
+const withPad = (input) => ({ ...input, scratchpad_dir: pad });
 
 test('a fresh hint from the mod names the session without spawning claude -p', async () => {
   const { dir, deps, generateCalls } = makeDeps();
   await run('SessionStart', startup(), deps);
   const text = 'Fix the login redirect loop on Safari, users get bounced back';
   putHint(dir, { promptKey: promptKey(text), topic: '"Safari login redirect loop."' });
-  const out = await run('UserPromptSubmit', prompt(text), deps);
+  const out = await run('UserPromptSubmit', withPad(prompt(text)), deps);
   assert.equal(out.hookSpecificOutput.sessionTitle, 'arcva-2.0 - Safari login redirect loop');
   assert.equal(generateCalls.length, 0);
   assert.equal(readState(dir, 's1').stage, 'final');
-  assert.equal(fs.existsSync(hintFile(dir, 's1')), false);
+  assert.equal(fs.existsSync(path.join(pad, HINT_FILE)), false);
 });
 
 test('a hint for another prompt is ignored and claude -p runs as today', async () => {
   const { dir, deps, generateCalls } = makeDeps();
   await run('SessionStart', startup(), deps);
   putHint(dir, { promptKey: promptKey('an older prompt the user edited'), topic: 'Wrong topic here' });
-  const out = await run('UserPromptSubmit', prompt('Migra as faturas para a V10 e valida os testes'), deps);
+  const out = await run('UserPromptSubmit', withPad(prompt('Migra as faturas para a V10 e valida os testes')), deps);
   assert.equal(out.hookSpecificOutput.sessionTitle, 'arcva-2.0 - Migração de faturas para V10');
   assert.equal(generateCalls.length, 1);
   assert.equal(generateCalls[0].timeoutMs, 20000);
@@ -551,7 +552,7 @@ test('when the mod failed, claude -p only gets the time that is left (never slow
   await run('SessionStart', startup(), deps);
   const text = 'Migra as faturas para a V10 e valida os testes';
   putHint(dir, { promptKey: promptKey(text), topic: null, startedAt: 1_700_000_000_000 - 3100, endedAt: 1_700_000_000_000 - 100 });
-  await run('UserPromptSubmit', prompt(text), deps);
+  await run('UserPromptSubmit', withPad(prompt(text)), deps);
   assert.equal(generateCalls[0].timeoutMs, 17000);
 });
 
@@ -560,7 +561,7 @@ test('an unusable hint topic falls back to claude -p with the remaining budget',
   await run('SessionStart', startup(), deps);
   const text = 'Migra as faturas para a V10 e valida os testes';
   putHint(dir, { promptKey: promptKey(text), topic: 'one' });
-  const out = await run('UserPromptSubmit', prompt(text), deps);
+  const out = await run('UserPromptSubmit', withPad(prompt(text)), deps);
   assert.equal(out.hookSpecificOutput.sessionTitle, 'arcva-2.0 - Migração de faturas para V10');
   assert.equal(generateCalls[0].timeoutMs, 19300);
 });
@@ -570,8 +571,22 @@ test('a hint never overrides a title the user chose', async () => {
   await run('SessionStart', startup({ session_title: 'my own name' }), deps);
   const text = 'Migra as faturas para a V10 e valida os testes';
   putHint(dir, { promptKey: promptKey(text), topic: 'Something else' });
-  assert.equal(await run('UserPromptSubmit', prompt(text, { session_title: 'my own name' }), deps), null);
+  assert.equal(await run('UserPromptSubmit', withPad(prompt(text, { session_title: 'my own name' })), deps), null);
   assert.equal(readState(dir, 's1').title, 'my own name');
+});
+
+test('the hook mirrors the session state into the scratchpad for the mod', async () => {
+  const { deps } = makeDeps();
+  const own = tmp();
+  await run('SessionStart', { ...startup(), scratchpad_dir: own }, deps);
+  let status = JSON.parse(fs.readFileSync(path.join(own, STATUS_FILE), 'utf8'));
+  assert.equal(status.stage, 'provisional');
+  assert.equal(status.sessionId, 's1');
+  assert.equal(status.gen.model, 'haiku');
+  await run('UserPromptSubmit', { ...prompt('Migra as faturas para a V10 e valida os testes'), scratchpad_dir: own }, deps);
+  status = JSON.parse(fs.readFileSync(path.join(own, STATUS_FILE), 'utf8'));
+  assert.equal(status.stage, 'final');
+  assert.equal(status.title, 'arcva-2.0 - Migração de faturas para V10');
 });
 
 // ---- 1.5: --regenerate names the session right away -------------------------

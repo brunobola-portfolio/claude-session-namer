@@ -66,21 +66,3 @@ test('every function swallows filesystem errors', () => {
   assert.equal(pruneOld(bogus), 0);
   assert.doesNotThrow(() => appendLog(bogus, 'x'));
 });
-
-test('pruneOld removes hints the hook never took after a day, keeps fresh ones', () => {
-  const fs = require('node:fs');
-  const os = require('node:os');
-  const path = require('node:path');
-  const { pruneOld } = require('../lib/state');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'namer-prune-'));
-  fs.mkdirSync(path.join(dir, 'hints'), { recursive: true });
-  const old = path.join(dir, 'hints', 'old.json');
-  const fresh = path.join(dir, 'hints', 'fresh.json');
-  fs.writeFileSync(old, '{}');
-  fs.writeFileSync(fresh, '{}');
-  const twoDaysAgo = (Date.now() - 2 * 86400 * 1000) / 1000;
-  fs.utimesSync(old, twoDaysAgo, twoDaysAgo);
-  pruneOld(dir);
-  assert.equal(fs.existsSync(old), false);
-  assert.equal(fs.existsSync(fresh), true);
-});
