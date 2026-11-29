@@ -11,6 +11,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { loadConfig } = require('../lib/config');
 const state = require('../lib/state');
+const hints = require('../lib/hint');
 const title = require('../lib/title');
 const { generateTopic, buildSystemPrompt } = require('../lib/generate');
 
@@ -89,7 +90,7 @@ function defaultGit(cwd) {
  */
 function isHomeDir(cwd, env, platform = process.platform) {
   const norm = (p) => {
-    const s = path.resolve(String(p)).replace(/[\/]+$/, '');
+    const s = path.resolve(String(p)).replace(/[\\/]+$/, '');
     return platform === 'win32' ? s.toLowerCase() : s;
   };
   let here;
@@ -231,18 +232,26 @@ async function run(event, input, deps = {}) {
     if (attempts >= MAX_ATTEMPTS) return null;
     if (st && st.lastAttemptTs && now() - st.lastAttemptTs < RETRY_INTERVAL_MS) return null;
     save({ stage: 'provisional', title: (st && st.title) || project, attempts: attempts + 1, lastAttemptTs: now() });
-    let raw = null;
+    // Fast path: the mod may already have asked the model for this very prompt.
+    const hint = hints.takeHint(dir, sessionId, hints.promptKey(input.prompt), now());
+    let topic = hint && hint.topic ? title.sanitizeTopic(hint.topic, { maxWords: cfg.maxWords }) : null;
+    if (topic) log(`topic from the mod in ${hint.spentMs} ms`);
     let fatal = false;
-    try {
-      raw = await generate({
-        prompt: input.prompt, model: cfg.model, timeoutMs: cfg.timeoutMs, env, system: gen.system,
-        log: (m) => log(`generate: ${m}`),
-        onFailure: (kind) => { if (kind === 'fatal') fatal = true; },
-      });
-    } catch (err) {
-      log(`generate threw: ${err && err.message}`);
+    if (!topic) {
+      // Never slower than today: claude -p only gets what the mod left of the budget.
+      const timeoutMs = hint ? Math.max(1000, cfg.timeoutMs - hint.spentMs) : cfg.timeoutMs;
+      let raw = null;
+      try {
+        raw = await generate({
+          prompt: input.prompt, model: cfg.model, timeoutMs, env, system: gen.system,
+          log: (m) => log(`generate: ${m}`),
+          onFailure: (kind) => { if (kind === 'fatal') fatal = true; },
+        });
+      } catch (err) {
+        log(`generate threw: ${err && err.message}`);
+      }
+      topic = title.sanitizeTopic(raw, { maxWords: cfg.maxWords });
     }
-    const topic = title.sanitizeTopic(raw, { maxWords: cfg.maxWords });
     if (!topic) {
       if (fatal) {
         // Login, quota or rate limit: it will not fix itself on the next prompt.
