@@ -182,3 +182,10 @@ test('generateTopic picks up SESSION_NAMER_TITLE_INSTRUCTIONS when no system pro
   const { args } = spawn.calls[0];
   assert.equal(args[args.indexOf('--system-prompt') + 1], buildSystemPrompt('English only'));
 });
+
+test('system prompt puts the language rule first and keeps examples from leaking', () => {
+  assert.match(SYSTEM_PROMPT, /MUST be in the language the user message is written in/);
+  assert.match(SYSTEM_PROMPT, /Spanish and Portuguese are different languages/);
+  assert.match(SYSTEM_PROMPT, /never reuse their words/);
+  assert.ok(SYSTEM_PROMPT.indexOf('Language:') < SYSTEM_PROMPT.indexOf('Examples'));
+});
