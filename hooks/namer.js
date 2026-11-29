@@ -67,7 +67,7 @@ function parseCommand(prompt) {
   const arg = (m[1] || '').trim();
   if (!arg || /^--?regenerate$/i.test(arg)) return { kind: 'regenerate' };
   if (/^-/.test(arg)) return { kind: 'other' };
-  const topic = title.sanitizeTopic(arg) || title.trimAtWord(title.sanitizeProject(arg), 60);
+  const topic = title.cleanUserTopic(arg);
   return topic ? { kind: 'set', topic } : { kind: 'regenerate' };
 }
 
