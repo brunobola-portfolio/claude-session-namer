@@ -7,10 +7,12 @@
  * otherwise. Always exits 0.
  */
 const childProcess = require('node:child_process');
+const os = require('node:os');
+const path = require('node:path');
 const { loadConfig } = require('../lib/config');
 const state = require('../lib/state');
 const title = require('../lib/title');
-const { generateTopic } = require('../lib/generate');
+const { generateTopic, buildSystemPrompt } = require('../lib/generate');
 
 const STATE_VERSION = 1;
 const MAX_ATTEMPTS = 3;
@@ -79,6 +81,27 @@ function defaultGit(cwd) {
   };
 }
 
+/**
+ * True when cwd is the user's home folder. Its name ("bruno") is not a
+ * project, so sessions opened there are titled with the topic alone.
+ * HOME, USERPROFILE and the OS answer are all accepted (Git Bash sets HOME
+ * to a POSIX-style path on Windows); case-insensitive on Windows.
+ */
+function isHomeDir(cwd, env, platform = process.platform) {
+  const norm = (p) => {
+    const s = path.resolve(String(p)).replace(/[\/]+$/, '');
+    return platform === 'win32' ? s.toLowerCase() : s;
+  };
+  let here;
+  try { here = norm(cwd); } catch { return false; }
+  let osHome = '';
+  try { osHome = os.homedir(); } catch { /* none */ }
+  return [env.HOME, env.USERPROFILE, osHome].some((h) => {
+    if (typeof h !== 'string' || !h.trim()) return false;
+    try { return norm(h) === here; } catch { return false; }
+  });
+}
+
 function repoRootFrom(cwd, git) {
   try {
     return git(['rev-parse', '--show-toplevel']) || null;
@@ -113,10 +136,14 @@ async function run(event, input, deps = {}) {
 
   const dir = state.stateDir(env);
   const log = (msg) => state.appendLog(dir, `${event} ${sessionId.slice(0, 8)} ${msg}`);
-  const project = title.resolveProject({ cwd, projectSource: cfg.projectSource, git, override: cfg.projectOverride });
+  const atHome = !repoRoot && !cfg.projectOverride && isHomeDir(cwd, env);
+  // Empty at home: the provisional title is skipped and the final one is the topic alone.
+  const project = atHome ? '' : title.resolveProject({ cwd, projectSource: cfg.projectSource, git, override: cfg.projectOverride });
+  // What the mod accelerator needs to ask the same question the hook would.
+  const gen = { model: cfg.model, system: buildSystemPrompt(cfg.titleInstructions) };
   const current = state.readState(dir, sessionId);
   let st = current && current.v === STATE_VERSION ? current : null;
-  const save = (patch) => state.writeState(dir, sessionId, { v: STATE_VERSION, project, attempts: 0, ...(st || {}), ...patch, ts: now() });
+  const save = (patch) => state.writeState(dir, sessionId, { v: STATE_VERSION, project, attempts: 0, ...(st || {}), gen, ...patch, ts: now() });
 
   if (event === 'SessionStart') {
     if (input.agent_type) return null;
@@ -141,8 +168,8 @@ async function run(event, input, deps = {}) {
     // Resumed with our final title but Claude Code did not pass it back: keep it.
     if (st && st.stage === 'final' && st.title) return output(event, st.title);
     save({ stage: 'provisional', title: project });
-    log(`provisional "${project}"`);
-    return output(event, project);
+    log(project ? `provisional "${project}"` : 'provisional (home folder, no project name)');
+    return project ? output(event, project) : null;
   }
 
   if (event === 'UserPromptSubmit') {
@@ -185,7 +212,7 @@ async function run(event, input, deps = {}) {
       if (command.kind === 'regenerate') {
         save({ stage: 'provisional', title: project, attempts: 0, lastAttemptTs: 0, reasserts: 0, reasserted: undefined });
         log('re-armed by /session-name');
-        return output(event, project);
+        return project ? output(event, project) : null;
       }
       return null; // --remote / --doctor: handled by the command's markdown
     }
@@ -205,14 +232,25 @@ async function run(event, input, deps = {}) {
     if (st && st.lastAttemptTs && now() - st.lastAttemptTs < RETRY_INTERVAL_MS) return null;
     save({ stage: 'provisional', title: (st && st.title) || project, attempts: attempts + 1, lastAttemptTs: now() });
     let raw = null;
+    let fatal = false;
     try {
-      raw = await generate({ prompt: input.prompt, model: cfg.model, timeoutMs: cfg.timeoutMs, env, log: (m) => log(`generate: ${m}`) });
+      raw = await generate({
+        prompt: input.prompt, model: cfg.model, timeoutMs: cfg.timeoutMs, env, system: gen.system,
+        log: (m) => log(`generate: ${m}`),
+        onFailure: (kind) => { if (kind === 'fatal') fatal = true; },
+      });
     } catch (err) {
       log(`generate threw: ${err && err.message}`);
     }
     const topic = title.sanitizeTopic(raw, { maxWords: cfg.maxWords });
     if (!topic) {
-      log(`generation failed (attempt ${attempts + 1})`);
+      if (fatal) {
+        // Login, quota or rate limit: it will not fix itself on the next prompt.
+        save({ attempts: MAX_ATTEMPTS });
+        log('generation refused (auth, quota or rate limit): no more attempts this session');
+      } else {
+        log(`generation failed (attempt ${attempts + 1})`);
+      }
       return null;
     }
     const full = title.formatTitle(project, topic, { separator: cfg.separator });
@@ -253,4 +291,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { run, isCodexInput, isGrokInput, STATE_VERSION, MAX_ATTEMPTS, RETRY_INTERVAL_MS, REASSERTS };
+module.exports = { run, isCodexInput, isGrokInput, isHomeDir, STATE_VERSION, MAX_ATTEMPTS, RETRY_INTERVAL_MS, REASSERTS };

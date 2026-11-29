@@ -441,3 +441,77 @@ test('a name the user chose still wins over placeholder detection', async () => 
   await run('UserPromptSubmit', prompt('Outro pedido qualquer aqui', { session_title: CUT }), later.deps);
   assert.equal(await run('UserPromptSubmit', prompt(LONG, { session_title: CUT }), later.deps), null);
 });
+
+// ---- 1.5: home folder, retry policy, prompt parity -------------------------
+
+test('home folder: no provisional title, then the topic alone', async () => {
+  const home = tmp();
+  const { dir, deps } = makeDeps({ env: { HOME: home, USERPROFILE: home } });
+  const at = (o) => ({ ...o, cwd: home });
+  assert.equal(await run('SessionStart', at(startup()), deps), null, 'no "bruno" title');
+  assert.deepEqual(readState(dir, 's1'), { ...readState(dir, 's1'), stage: 'provisional', title: '' });
+  const out = await run('UserPromptSubmit', at(prompt('Migra as faturas para a V10 e valida os testes')), deps);
+  assert.equal(out.hookSpecificOutput.sessionTitle, 'Migração de faturas para V10');
+  assert.equal(readState(dir, 's1').stage, 'final');
+});
+
+test('home folder: a trailing slash or other case still counts as home (win32 paths)', async () => {
+  const home = tmp();
+  const { deps } = makeDeps({ env: { HOME: home, USERPROFILE: home } });
+  const cwd = process.platform === 'win32' ? `${home.toUpperCase()}${path.sep}` : `${home}/`;
+  assert.equal(await run('SessionStart', startup({ cwd }), deps), null);
+});
+
+test('home folder: /session-name <topic> and --regenerate never print an empty title', async () => {
+  const home = tmp();
+  const { dir, deps } = makeDeps({ env: { HOME: home, USERPROFILE: home } });
+  const at = (o) => ({ ...o, cwd: home });
+  await run('SessionStart', at(startup()), deps);
+  const set = await run('UserPromptSubmit', at(prompt('/session-name Viagem a Lisboa')), deps);
+  assert.equal(set.hookSpecificOutput.sessionTitle, 'Viagem a Lisboa');
+  assert.equal(readState(dir, 's1').stage, 'user');
+});
+
+test('home folder: a title the user set before the first prompt is left alone', async () => {
+  const home = tmp();
+  const { dir, deps, generateCalls } = makeDeps({ env: { HOME: home, USERPROFILE: home } });
+  const at = (o) => ({ ...o, cwd: home });
+  await run('SessionStart', at(startup()), deps);
+  assert.equal(await run('UserPromptSubmit', at(prompt('Migra as faturas para a V10 e valida os testes', { session_title: 'Notas pessoais' })), deps), null);
+  assert.equal(readState(dir, 's1').stage, 'user');
+  assert.equal(generateCalls.length, 0);
+});
+
+test('home folder inside a git repository keeps the repository name', async () => {
+  const home = tmp();
+  const { deps } = makeDeps({ env: { HOME: home, USERPROFILE: home } });
+  deps.git = (args) => (args[1] === '--show-toplevel' ? home : args[1] === '--git-common-dir' ? `${home}/.git` : null);
+  const out = await run('SessionStart', startup({ cwd: home }), deps);
+  assert.equal(out.hookSpecificOutput.sessionTitle, path.basename(home));
+});
+
+test('auth, quota and rate-limit failures stop retries for the session', async () => {
+  const calls = [];
+  const cfgDir = tmp();
+  const dir = path.join(cfgDir, 'session-namer');
+  let clock = 1_700_000_000_000;
+  const deps = {
+    env: { CLAUDE_CONFIG_DIR: cfgDir }, git: () => null, now: () => clock,
+    generate: async (o) => { calls.push(1); o.onFailure('fatal', 'Invalid API key'); return null; },
+  };
+  await run('SessionStart', startup(), deps);
+  const p = prompt('Migra as faturas para a V10 e valida os testes');
+  await run('UserPromptSubmit', p, deps);
+  assert.equal(readState(dir, 's1').attempts, 3);
+  clock += 61_000; await run('UserPromptSubmit', p, deps);
+  assert.equal(calls.length, 1);
+});
+
+test('the hook passes the system prompt (with title_instructions) and keeps it in state for the mod', async () => {
+  const { buildSystemPrompt } = require('../lib/generate');
+  const { dir, deps, generateCalls } = makeDeps({ env: { SESSION_NAMER_TITLE_INSTRUCTIONS: 'English only', SESSION_NAMER_MODEL: 'claude-haiku-5-5' } });
+  await run('SessionStart', startup(), deps);
+  assert.deepEqual(readState(dir, 's1').gen, { model: 'claude-haiku-5-5', system: buildSystemPrompt('English only') });
+  await run('UserPromptSubmit', prompt('Migra as faturas para a V10 e valida os testes'), deps);
+  assert.equal(generateCalls[0].system, buildSystemPrompt('English only'));
+});
