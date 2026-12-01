@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-01
+
 ### Fixed
 
 - **`/session-name <topic>` keeps what you typed.** It no longer strips a
