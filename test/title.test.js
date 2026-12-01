@@ -48,6 +48,10 @@ test('formatTitle joins and caps at 80 chars trimming topic first, then project'
 });
 
 test('isEligiblePrompt applies the spec rules', () => {
+  // Unspaced scripts carry a request in fewer characters.
+  assert.equal(isEligiblePrompt('修复登录重定向循环'), true);
+  assert.equal(isEligiblePrompt('ログイン修正して'), true);
+  assert.equal(isEligiblePrompt('好的谢谢'), false);
   assert.equal(isEligiblePrompt('Migra as faturas para a V10 e valida os testes'), true);
   assert.equal(isEligiblePrompt('short'), false);
   assert.equal(isEligiblePrompt('/resume something long enough'), false);

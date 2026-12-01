@@ -83,11 +83,11 @@ test('the mod only asks for prompts the hook would name (same eligibility rules)
   const start = src.indexOf('const worthAsking = (');
   const end = src.indexOf('\n}\n', start);
   const body = src.slice(start, end + 2).replace('const worthAsking = ', '').replace('(text: string): boolean =>', '(text) =>');
-  const names = ['PROMPT_MIN_CHARS', 'ACK_WORDS', 'FILLER_WORDS'];
+  const names = ['PROMPT_MIN_CHARS', 'PROMPT_MIN_UNSPACED', 'UNSPACED_RE', 'ACK_WORDS', 'FILLER_WORDS'];
   const worthAsking = Function(...names, `return ${body}`)(...names.map(constant));
   const samples = ['ok', 'Continua por favor, obrigado!', 'ok thanks a lot', 'yes please', '@src/app.ts @src/b.ts', '[Pasted text #1 +40 lines]',
     '/session-name Foo bar', '!ls -la here now', '# a note to memory', 'Fix the login redirect loop on Safari', 'sim, avança agora',
-    'Migra as faturas para a V10', '   ', 'continue', 'Add tests @src/x.ts for the parser', 'thanks, next please'];
+    'Migra as faturas para a V10', '   ', 'continue', '修复登录重定向循环', '好的谢谢', 'ログイン修正して', 'Add tests @src/x.ts for the parser', 'thanks, next please'];
   for (const s of samples) assert.equal(worthAsking(s), title.isEligiblePrompt(s), JSON.stringify(s));
 });
 

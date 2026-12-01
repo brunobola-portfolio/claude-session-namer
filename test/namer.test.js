@@ -675,3 +675,12 @@ test('with a short timeout_ms, mod time plus claude -p time stays within it', as
   await run('UserPromptSubmit', withPad(prompt(text)), deps);
   assert.equal(generateCalls[0].timeoutMs, 750);
 });
+
+test('/session-name <topic> keeps what the user typed: no prefix strip, no 6-word or 48-char cap', async () => {
+  const { deps } = makeDeps();
+  const long = 'Migrate billing service from Stripe v2 to v3 API gateway';
+  const out = await run('UserPromptSubmit', prompt(`/session-name ${long}`), deps);
+  assert.equal(out.hookSpecificOutput.sessionTitle, `arcva-2.0 - ${long}`);
+  const pre = await run('UserPromptSubmit', prompt('/session-name Topic: modelling ✓ done'), deps);
+  assert.equal(pre.hookSpecificOutput.sessionTitle, 'arcva-2.0 - Topic: modelling ✓ done');
+});

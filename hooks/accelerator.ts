@@ -25,6 +25,8 @@ const KEY_CHARS = 200
 const PROMPT_HEAD = 1500
 const PROMPT_TAIL = 300
 const PROMPT_MIN_CHARS = 12
+const PROMPT_MIN_UNSPACED = 6
+const UNSPACED_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u
 const MAX_ATTEMPTS = 3
 const RETRY_INTERVAL_MS = 60000
 /** The mod's model call never takes longer than this, nor a quarter of timeout_ms; the hook gets the rest. */
@@ -66,10 +68,11 @@ const parseStatus = (raw: string, sessionId: string): Status | null => {
 const worthAsking = (text: string): boolean => {
   if (typeof text !== 'string') return false
   const s = text.trim()
-  if (s.length < PROMPT_MIN_CHARS) return false
+  const min = UNSPACED_RE.test(s) ? PROMPT_MIN_UNSPACED : PROMPT_MIN_CHARS
+  if (s.length < min) return false
   if (/^[/!#]/.test(s)) return false
   const stripped = s.replace(/@\S+/g, '').replace(/\[Pasted text[^\]]{0,200}\]/gi, '').trim()
-  if (stripped.length < PROMPT_MIN_CHARS) return false
+  if (stripped.length < min) return false
   const norm = s.toLowerCase().replace(/[\s.,!?;:]+$/u, '').replace(/^[\s.,!?;:]+/u, '')
   if (ACK_WORDS.includes(norm)) return false
   const tokens = norm.split(/[\s,]+/).filter(Boolean)

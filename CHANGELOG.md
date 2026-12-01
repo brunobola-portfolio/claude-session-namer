@@ -7,6 +7,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **`/session-name <topic>` keeps what you typed.** It no longer strips a
+  leading `Topic:`, drops symbols or cuts the text at 48 characters; only
+  control characters go, and very long names stop at 60 characters.
+- **Short prompts in Chinese, Japanese or Thai get a topic.** A request such as
+  `修复登录重定向循环` was taken for an acknowledgement because it is under 12
+  characters; scripts without spaces now need 6.
+- **`"enabled": false` in `.session-namer.json` turns naming off again.** Claude
+  Code passes every plugin option to hooks, defaults included, so the option
+  always won over the repository file.
+- **`--regenerate` reads messages that start with a tag**, such as
+  `<Button> does not re-render`, instead of skipping them.
+
 ## [1.5.0] - 2026-11-29
 
 _Named in about a second, with shorter titles and a confirmation toast._

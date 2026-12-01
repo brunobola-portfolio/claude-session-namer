@@ -59,3 +59,11 @@ test('missing, empty or unusable transcripts give null', () => {
   assert.equal(recentUserText(write([])), null);
   assert.equal(recentUserText(write([user('ok'), user([{ type: 'tool_result', content: 'x' }])])), null);
 });
+
+test('a typed message that starts with a tag is kept; a lone unknown tag block is not', () => {
+  const file = write([
+    user('<Button> does not re-render after the theme changes'),
+    user('<host-plumbing-note>something long enough to pass</host-plumbing-note>'),
+  ]);
+  assert.equal(recentUserText(file), '<Button> does not re-render after the theme changes');
+});

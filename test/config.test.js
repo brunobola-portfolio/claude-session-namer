@@ -109,3 +109,12 @@ test('title_instructions: read from env or plugin option, cleaned and bounded', 
   assert.equal(loadConfig({ env: { SESSION_NAMER_TITLE_INSTRUCTIONS: 'a'.repeat(500) } }).titleInstructions.length, 300);
   assert.equal(loadConfig({ env: { SESSION_NAMER_TITLE_INSTRUCTIONS: '   ' } }).titleInstructions, '');
 });
+
+test('repo file "enabled": false wins over the plugin option Claude Code always exports', () => {
+  const repoRoot = tmpRepo({ '.session-namer.json': JSON.stringify({ enabled: false }) });
+  assert.equal(loadConfig({ env: { CLAUDE_PLUGIN_OPTION_ENABLED: 'true' }, repoRoot }).enabled, false);
+  // The explicit environment variable still beats the repo file.
+  assert.equal(loadConfig({ env: { SESSION_NAMER_ENABLED: 'true', CLAUDE_PLUGIN_OPTION_ENABLED: 'true' }, repoRoot }).enabled, true);
+  // Without a repo setting the plugin option applies.
+  assert.equal(loadConfig({ env: { CLAUDE_PLUGIN_OPTION_ENABLED: 'false' }, repoRoot: null }).enabled, false);
+});
