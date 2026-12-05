@@ -1,0 +1,22 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a bug, please open an issue instead. Run `/session-name --doctor` (or `npx -y session-namer status`) first; its output answers most setup questions.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Doctor or status output (optional)
+      description: Remove usernames and private paths before pasting.
+      render: text
+  - type: input
+    id: agent
+    attributes:
+      label: Agent, version and OS
+      placeholder: Claude Code 2.1.332 on Windows 11
