@@ -8,7 +8,7 @@ const { spawnSync } = require('node:child_process');
 
 const root = path.join(__dirname, '..');
 const script = path.join(root, 'scripts', 'release.js');
-const { check, cmpSemver, lintChangelog, absoluteLinks } = require('../scripts/release');
+const { check, cmpSemver, lintChangelog, absoluteLinks, pinnedDocs } = require('../scripts/release');
 
 test('release notes point relative links at the tag and leave the rest alone', () => {
   const base = 'https://github.com/brunobola-portfolio/claude-session-namer/blob/v1.4.0';
@@ -139,4 +139,11 @@ test('release refuses a version that is not newer, and check reports drift', () 
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('the project site carries a pinned install command that releases move', () => {
+  assert.ok(pinnedDocs().includes('site/index.html'));
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'site', 'index.html'), 'utf8');
+  const version = require('../package.json').version;
+  assert.ok(html.includes(`session-namer@${version} install`), `site/index.html should pin ${version}`);
 });
