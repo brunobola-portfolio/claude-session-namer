@@ -24,6 +24,10 @@ the session picker, VS Code and on your phone. Thirteen other coding agents
 get the same kind of title through their own mechanisms (see
 [Works with](#works-with)).
 
+<p align="center"><img alt="A real Claude Code session in a repository called webapp. The prompt 'Safari keeps bouncing me back to /login after sign-in' is sent, a 'session-namer: Named · webapp - Safari login loop' toast appears about a second later, and the title shows on the prompt box while Claude answers." src="https://raw.githubusercontent.com/brunobola-portfolio/claude-session-namer/main/docs/assets/demo.gif" width="100%"></p>
+
+<sub>Recorded in real time in Claude Code 2.1.337 with session-namer 1.5.1 and fast mode. Claude Code's own notices and the plan name are hidden.</sub>
+
 ## Install
 
 **Claude Code** (inside a session):

@@ -4,6 +4,8 @@ A documentação completa está em inglês no [README.md](README.md). Este resum
 
 **O que faz:** cada sessão de um agente de programação com IA passa a ter um título legível, `<projeto> - <assunto>`, escrito a partir da primeira mensagem real e no idioma em que a escreveste. O título fica estável no terminal, na lista de sessões, no VS Code e no telemóvel (Remote Control). Funciona no Claude Code e em mais treze agentes.
 
+<p align="center"><img alt="Uma sessão real do Claude Code no repositório webapp: a mensagem é enviada, cerca de um segundo depois aparece o aviso 'session-namer: Named · webapp - Safari login loop' e o título fica na caixa da mensagem." src="https://raw.githubusercontent.com/brunobola-portfolio/claude-session-namer/main/docs/assets/demo.gif" width="100%"></p>
+
 ```
 Títulos nativos                     Com session-namer
 Fix failing tests                   api - Fix failing invoice export tests
