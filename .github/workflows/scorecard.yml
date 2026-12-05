@@ -31,6 +31,8 @@ jobs:
     # Scorecard only supports the default branch.
     if: ${{ github.event.repository.default_branch == github.ref_name }}
     permissions:
+      contents: read  # Read the repository.
+      actions: read  # Read workflow runs for the CI and Token checks.
       security-events: write  # Upload SARIF to GitHub code scanning.
       id-token: write  # Sign results published to api.scorecard.dev.
 
