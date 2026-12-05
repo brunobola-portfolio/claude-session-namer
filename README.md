@@ -19,8 +19,9 @@
 **session-namer** gives every AI coding session a title that says which
 project it belongs to and what it is about: `webapp - Safari login redirect
 loop`. It writes the title from your first real prompt, in the language you
-wrote it, and with fast mode in Claude Code it is there in about a second. In Claude Code the title stays put in the terminal,
-the session picker, VS Code and on your phone. Thirteen other coding agents
+wrote it, and with fast mode in Claude Code it is there in about a second.
+In Claude Code the title stays put in the terminal, the session picker,
+VS Code and on your phone. Thirteen other coding agents
 get the same kind of title through their own mechanisms (see
 [Works with](#works-with)).
 
@@ -130,14 +131,15 @@ that agent shows titles. The topic comes from one call to a fast model
 through **a login you already have**: `claude -p` with Haiku by default, about
 USD 0.004 per session, or the agent's own model where the adapter supports it.
 If a call fails, it retries at most twice more, unless the failure is a
-login, quota or rate-limit refusal, which will not fix itself. The prompt is truncated and
-wrapped so that instructions inside it are summarised, never followed.
+login, quota or rate-limit refusal, which will not fix itself. The prompt is
+truncated and wrapped so that instructions inside it are summarised, never
+followed.
 
 In Claude Code the first real prompt waits while the topic is written, and
 Claude Code shows "Naming this session" meanwhile: about 1 s with fast mode,
-otherwise usually 2 to 6 s (never longer than `timeout_ms`, 20 s by default). Session
-start and every later prompt cost under 100 ms. The design, state machine and trade-offs are in
-[docs/architecture.md](docs/architecture.md).
+otherwise usually 2 to 6 s (never longer than `timeout_ms`, 20 s by
+default). Session start and every later prompt cost under 100 ms. The design,
+state machine and trade-offs are in [docs/architecture.md](docs/architecture.md).
 
 ### Fast mode (Claude Code 2.1.287 and later)
 
