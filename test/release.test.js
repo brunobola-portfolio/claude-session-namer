@@ -145,5 +145,5 @@ test('the project site carries a pinned install command that releases move', () 
   assert.ok(pinnedDocs().includes('site/index.html'));
   const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'site', 'index.html'), 'utf8');
   const version = require('../package.json').version;
-  assert.match(html, new RegExp(`session-namer@${version.replace(/\./g, '\.')} install`));
+  assert.ok(html.includes(`session-namer@${version} install`), `site/index.html should pin ${version}`);
 });
