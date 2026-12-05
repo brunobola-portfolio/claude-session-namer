@@ -7,6 +7,7 @@
 
 <p align="center">
   <a href="https://github.com/brunobola-portfolio/claude-session-namer/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/brunobola-portfolio/claude-session-namer/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/brunobola-portfolio/claude-session-namer"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/brunobola-portfolio/claude-session-namer/badge"></a>
   <a href="https://www.npmjs.com/package/session-namer"><img alt="npm" src="https://img.shields.io/npm/v/session-namer?color=2346D8&label=npm"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2346D8"></a>
   <a href="docs/harnesses.md"><img alt="14 agents" src="https://img.shields.io/badge/agents-14-2346D8"></a>
