@@ -7,8 +7,6 @@ something, start a discussion in Ideas.
 
 - **Listings.** Anthropic plugin directory, awesome-claude-code and the
   independent catalogues, once the launch posts are out.
-- **Scorecard badge.** Add the OpenSSF Scorecard badge to the README after the
-  first published run.
 
 ## Later
 
