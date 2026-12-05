@@ -1,0 +1,28 @@
+title: "Title style: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share a `title_instructions` style that works for you, so others can reuse it.
+        Leave out client names, private paths and anything else you would not post publicly.
+  - type: textarea
+    id: instructions
+    attributes:
+      label: Your title_instructions
+      description: The text from your config, as you use it.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Titles it produced
+      description: Two or three titles, before and after if you have them.
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Agent and version
+      placeholder: Claude Code 2.1.332, session-namer 1.5.1
