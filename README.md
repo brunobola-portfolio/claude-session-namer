@@ -287,6 +287,7 @@ live through each agent's supported mechanism, with no daemon.
 Issues and pull requests are welcome; start with
 [CONTRIBUTING.md](CONTRIBUTING.md). `npm test` runs the whole suite with no
 install step.
+What is planned next is in [ROADMAP.md](ROADMAP.md).
 
 ## Support the project
 
