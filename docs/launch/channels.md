@@ -3,14 +3,29 @@
 Drafts only. The maintainer posts each one from his own account. Post in this
 order, one channel a day, and answer comments the same day.
 
+## Status (14 December 2026)
+
+| Channel | Status |
+| :-- | :-- |
+| GitHub Discussions welcome post | Posted and pinned: [#32](https://github.com/brunobola-portfolio/claude-session-namer/discussions/32) |
+| anthropics/claude-code#15762 | Commented: [comment](https://github.com/anthropics/claude-code/issues/15762#issuecomment-7441360724) |
+| X and LinkedIn | Posted |
+| r/ClaudeCode | Standalone post removed by AutoModerator (account age or karma below the minimum). Shared in the [weekly showcase thread](https://www.reddit.com/r/ClaudeCode/comments/1yf0ytf/comment/19u338t90ixfm/) instead. Repost section 3 once the account meets the minimum. |
+| r/ClaudeAI | Not yet: showcase posts need more than 100 karma (rule 7). Post a few days after r/ClaudeCode. |
+| Anthropic plugin directory | Not possible for now: command hooks, mods and `bin/` files are accepted only from verified organizations. |
+| Show HN | Not yet. |
+
 Links used below:
 
-- Site: https://brunobola-portfolio.github.io/claude-session-namer/ (live after
-  the Pages PR merges)
+- Site: https://brunobola-portfolio.github.io/claude-session-namer/
 - Repository: https://github.com/brunobola-portfolio/claude-session-namer
 - Demo GIF: `docs/assets/demo.gif`, image: `docs/launch/launch-card.png`
 
 ## 1. Anthropic plugin directory (claude.ai/directory/manage)
+
+On hold. The validator refuses this plugin for an unverified organization:
+command hooks, mods and files in `bin/` are accepted only from verified
+organizations. The fields below are ready if that changes.
 
 | Field | Value |
 | :-- | :-- |
@@ -49,24 +64,39 @@ and 13 other agents. Do not ask for upvotes.
 > MIT, no dependencies: https://github.com/brunobola-portfolio/claude-session-namer
 > (I maintain it.)
 
-## 3. Reddit, r/ClaudeAI
+## 3. Reddit: r/ClaudeCode, then r/ClaudeAI
 
-Read the subreddit rules on the day; use the flair they ask for (usually
-"Built with Claude" or similar). Attach the GIF as the post media.
+Both subreddits filter posts from accounts below a minimum age or karma
+(r/ClaudeAI: more than 100 karma for showcase posts). Until the account meets
+it, share the short version in the r/ClaudeCode weekly showcase thread, once.
+
+Rules on the day: r/ClaudeCode rule 5 and r/ClaudeAI rule 7 ask what you built,
+how Claude Code was used and what you learned, and that the project is free.
+Use the "Built with Claude" flair, post as Images & Video with the GIF, and
+paste the text below as the body. Post to r/ClaudeAI a few days later, never
+the same day.
 
 **Title:** I made Claude Code name each session after its project and goal, in about a second
 
-> I run several Claude Code sessions across a few repos, and the session picker
-> kept showing things like "Fix failing tests" twice with no idea which repo
-> each belonged to. So I built session-namer, an open-source plugin (MIT).
+> I run several Claude Code sessions across a few repos, and the session picker kept showing things like "Fix failing tests" twice, with no way to tell which repo each one belonged to. So I built session-namer, a free, open-source plugin (MIT).
 >
-> What it does:
+> **What it does**
 >
 > - Titles every session `<project> - <topic>`, e.g. `webapp - Safari login redirect loop`. The project comes from the git repo, the topic from your first real prompt, in the language you wrote it.
-> - With Claude Code 2.1.287+ the title is there in about a second, with a small "Named" toast.
-> - Skips `ok`, `continue` and slash commands; never replaces a name you set with `/rename`.
-> - Stays the same in the terminal, `claude --resume`, VS Code and Remote Control on your phone.
-> - One Haiku call per session through your existing login (about USD 0.004), no API key, no telemetry, zero dependencies.
+> - With Claude Code 2.1.287+ the title appears in about a second, with a small "Named" toast.
+> - Skips `ok`, `continue` and slash commands, and never replaces a name you set with `/rename`.
+> - The same title shows in the terminal, `claude --resume`, VS Code and Remote Control on your phone.
+> - One Haiku call per session through your existing login (about USD 0.004). No API key, no telemetry, zero dependencies.
+>
+> **How I built it with Claude Code**
+>
+> I wrote a short design spec first, plus three rules: never overwrite a title the user chose, every hook exits 0, no runtime dependencies. Claude Code wrote most of the code and the tests (about 400, run on Windows, macOS and Linux in CI) from that spec, one pull request at a time, and I reviewed each one before merging.
+>
+> **What I learned**
+>
+> - The first prompt is often just "ok" or "continue". Naming from it blindly gives useless titles, so it waits for a real one.
+> - A hook that fails gets in the way of your session. Every hook exits 0 and logs the reason instead, which makes it safe to leave on.
+> - The prompt is treated as data: truncated, wrapped in delimiters, and the model is told not to follow it, so a prompt can't steer the title call.
 >
 > Install inside Claude Code:
 >
@@ -75,12 +105,11 @@ Read the subreddit rules on the day; use the flair they ask for (usually
 > /plugin install session-namer@claude-session-namer
 > ```
 >
-> It also works in 13 other agents (Codex, Copilot CLI, Gemini CLI, OpenCode and
-> more) via `npx -y session-namer@1.5.1 install --detect`.
+> It also works in 13 other agents (Codex, Copilot CLI, Gemini CLI, OpenCode and more) via `npx -y session-namer@1.5.1 install --detect`.
 >
 > Repo: https://github.com/brunobola-portfolio/claude-session-namer
 >
-> Feedback welcome, especially title styles that do not work for you.
+> Feedback welcome, especially title styles that don't work for you.
 
 ## 4. Show HN (after the GIF is on the README)
 

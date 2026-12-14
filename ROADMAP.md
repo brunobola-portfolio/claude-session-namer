@@ -5,8 +5,9 @@ something, start a discussion in Ideas.
 
 ## Next
 
-- **Listings.** Anthropic plugin directory, awesome-claude-code and the
-  independent catalogues, once the launch posts are out.
+- **Listings.** awesome-claude-code and the independent catalogues. The
+  Anthropic plugin directory accepts command hooks only from verified
+  organizations, so it waits until that changes.
 
 ## Later
 
